@@ -80,8 +80,9 @@ header{display:flex;align-items:center;gap:8px}
 #recDot.on{display:inline-block}@keyframes blink{50%{opacity:.35}}
 header{position:relative}
 #shield{position:fixed;inset:0;z-index:40;display:none}#shield.on{display:block}
-#rbar{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));white-space:nowrap;transform:translateX(-50%);z-index:45;display:none;gap:8px;align-items:center;background:#1d0d06f0;border:1px solid #e9b75a88;border-radius:16px;padding:8px 10px;color:#ffe4ad;font-weight:700;font-size:14px;box-shadow:0 6px 20px #000a}
-#rbar.on{display:flex}#rbar button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;background:#7b5a3b;color:#fff;cursor:pointer}
+#rbar{position:fixed;left:50%;top:max(3px,calc(env(safe-area-inset-top) - 40px));transform:translateX(-50%);z-index:45;display:none;gap:6px;align-items:center;height:36px;background:#1d0d06f0;border:1px solid #e9b75a88;border-radius:12px;padding:0 6px 0 12px;color:#ffe4ad;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 3px 12px #000a}
+#rbar.on{display:flex}body.replaying #app{padding-top:max(44px,env(safe-area-inset-top))}
+#rbar button{border:0;border-radius:9px;padding:4px 10px;height:28px;font-weight:800;font-size:13px;background:#7b5a3b;color:#fff;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d0d06ee;color:#ffe4ad;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;display:none;z-index:60;border:1px solid #e9b75a77}
 .win h1{font-size:30px;text-align:center;margin:6px 0;color:#8a2a0c}
 .rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:6px 10px;border-radius:12px;background:#fff8;margin:5px 0}
@@ -134,8 +135,8 @@ header{position:relative}
   <button class="cbtn" id="startBtn">Start new game</button>
   <label style="display:flex;align-items:center;gap:8px;margin:8px 4px;font-weight:700;color:#7a2a0c"><input type="checkbox" id="recNew" style="width:22px;height:22px;accent-color:#b3261e"> ⏺ Record this game from the start</label>
   <button class="cbtn alt" id="resumeBtn" style="display:none">Continue saved game</button>
-  <button class="cbtn alt" id="loadBtn2">📂 Load saved game</button>
-  <button class="cbtn alt" id="playBtn2">▶ Play a recording</button>
+  <button class="cbtn alt" id="loadBtn2" data-nofs>📂 Load saved game</button>
+  <button class="cbtn alt" id="playBtn2" data-nofs>▶ Play a recording</button>
   <button class="cbtn alt" id="rulesBtn2">How to play</button>
 </div></div>
 
@@ -146,9 +147,9 @@ header{position:relative}
   <p style="font-size:12.5px;margin:4px 2px 0;color:#6b4320">Auto-move: when only one coin can use the number you tap, it moves by itself. Turn off to always tap the coin yourself.</p>
   <button class="cbtn alt" id="mRules">How to play</button>
   <button class="cbtn alt" id="mSave">💾 Save game to file</button>
-  <button class="cbtn alt" id="mLoad">📂 Load saved game</button>
+  <button class="cbtn alt" id="mLoad" data-nofs>📂 Load saved game</button>
   <button class="cbtn alt" id="mRec">⏺ Start recording</button>
-  <button class="cbtn alt" id="mPlay">▶ Play a recording</button>
+  <button class="cbtn alt" id="mPlay" data-nofs>▶ Play a recording</button>
   <button class="cbtn alt" id="mNew">New game</button>
   <button class="cbtn" id="mClose">Back to game</button>
 </div></div>
@@ -745,7 +746,9 @@ $('mFull').onclick = () => {
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { fullLabel(); setTimeout(() => { resize(); buildDice(); }, 120); }));
 // browsers only allow full screen after a tap, so re-enter on the first tap if it was left on
 // Android drops full screen after a swipe from the top or after the file picker; any touch brings it back
-document.addEventListener('pointerdown', () => { if (fullPref && !fsEl() && fsAvail()) enterFull().catch(() => {}); }, true);
+// (skipped on buttons that open the file picker: Chrome allows only one of full screen / file picker per tap)
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('[data-nofs]')) return;
+  if (fullPref && !fsEl() && fsAvail()) enterFull().catch(() => {}); }, true);
 let wake = null;
 function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wake) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
 document.addEventListener('visibilitychange', keepAwake);
@@ -842,7 +845,7 @@ $('mPlay').onclick = playFlow; $('playBtn2').onclick = playFlow;
 const R = { paused: false, stop: false };
 async function playRecording(d) {
   g = d.start; ui.selThrow = ui.selFrom = null; $('rollVal').textContent = '';
-  ui.replay = true; R.paused = false; R.stop = false; $('shield').classList.add('on'); $('rbar').classList.add('on'); $('rPause').textContent = '⏸'; recLabel(); refresh();
+  ui.replay = true; R.paused = false; R.stop = false; $('shield').classList.add('on'); $('rbar').classList.add('on'); document.body.classList.add('replaying'); setTimeout(() => { resize(); buildDice(); }, 50); $('rPause').textContent = '⏸'; recLabel(); refresh();
   await sleep(900);
   const n = d.events.length; let ok = true;
   for (let i = 0; i < n; i++) {
@@ -852,7 +855,7 @@ async function playRecording(d) {
     if (!(await replayStep(d.events[i]))) { ok = false; toast(`Recording stopped at step ${i + 1}: it does not match the game`, 5000); break; }
     await idle(); await sleep(500);
   }
-  ui.replay = false; $('shield').classList.remove('on'); $('rbar').classList.remove('on'); recLabel();
+  ui.replay = false; $('shield').classList.remove('on'); $('rbar').classList.remove('on'); document.body.classList.remove('replaying'); setTimeout(() => { resize(); buildDice(); }, 50); recLabel();
   save(); refresh();
   if (ok && !R.stop) { toast('Replay finished — you can carry on playing from here'); if (g.over) setTimeout(showWin, 600); }
 }
