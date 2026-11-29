@@ -70,6 +70,11 @@ header{display:flex;align-items:center;gap:8px}
 .zrow b{width:92px;font-size:14px}
 .zrow img{height:64px;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
 .zrow.mine{outline:3px solid #e2a63a;cursor:pointer}
+.zj{display:inline-flex;border-bottom:4px solid #e6b345;border-radius:40%;padding:0 4px;margin-right:6px}.zj img:last-child{margin-left:-26px}
+.jq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.jq button,.jt button{border:2px solid #b07a2c;background:#fff8ea;color:#5a2a0c;border-radius:12px;padding:8px 10px;font-size:15px;font-weight:800;cursor:pointer}
+.jt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jt button{min-width:46px;font-size:19px}.jt button.on{background:#a8571a;color:#fff;border-color:#ffd27a}
+#jSum{font-size:17px;font-weight:800;color:#7a2a0c;text-align:center;margin:8px 0;min-height:24px}
+.btn.jodu{background:linear-gradient(#b8892f,#7b5414);grid-column:1/-1;display:none}.btn.jodu.show{display:block}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d0d06ee;color:#ffe4ad;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;display:none;z-index:60;border:1px solid #e9b75a77}
 .win h1{font-size:30px;text-align:center;margin:6px 0;color:#8a2a0c}
 .rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:6px 10px;border-radius:12px;background:#fff8;margin:5px 0}
@@ -99,6 +104,7 @@ header{display:flex;align-items:center;gap:8px}
     <div id="tally"></div>
     <div id="actions">
       <button class="btn all6" id="all6Btn">Bring all 6 coins out (uses 1 + 5)</button>
+      <button class="btn jodu" id="joduBtn">Move these two together as a jodu</button>
       <button class="btn" id="undoBtn">↶ Undo</button>
       <button class="btn" id="redoBtn">Redo ↷</button>
       <button class="btn roll" id="rollBtn">Roll</button>
@@ -129,6 +135,16 @@ header{display:flex;align-items:center;gap:8px}
   <button class="cbtn alt" id="zClose">Close</button>
 </div></div>
 
+<div class="overlay" id="jcard"><div class="card">
+  <h2>Jodu move</h2>
+  <p style="margin:0;text-align:center" id="jInfo"></p>
+  <h3>Quick picks</h3><div class="jq" id="jQuick"></div>
+  <h3>Or combine throws</h3><div class="jt" id="jThrows"></div>
+  <div id="jSum"></div>
+  <button class="cbtn" id="jGo" disabled>Move jodu</button>
+  <button class="cbtn alt" id="jCancel">Cancel</button>
+</div></div>
+
 <div class="overlay" id="rules"><div class="card">
   <h2>How to play</h2>
   <h3>Rolling</h3>
@@ -143,9 +159,15 @@ header{display:flex;align-items:center;gap:8px}
   <li>You cannot pass point 3 until you have struck at least one opponent coin.</li>
   <li><b>Pazhukardhu:</b> finish a coin with an exact count (from point 9 only a 1). Finish all 6 to win.</li></ul>
   <h3>Striking</h3>
-  <ul><li>Land on an opponent on a plain square → it goes back to its centre, and you get <b>one extra roll per coin struck</b>.</li>
+  <ul><li>Land on an opponent on a plain square → it goes back to its centre, and you get an extra roll.</li>
   <li>All crossed squares are safe and can be shared by anyone.</li>
   <li>You can undo a strike until you roll its extra chance. If the extra roll leaves throws you cannot use, the strike is reverted automatically.</li></ul>
+  <h3>Jodu (double coin)</h3>
+  <ul><li>Two of your coins on the same square of your home column can join as a <b>jodu</b>: tap one and choose "Move as jodu". It stays a jodu to the end.</li>
+  <li>A jodu moves with any throws whose total is even, and moves <b>half</b> the total (6 → 3, 5 + 3 → 4, 1 + 2 + 3 → 3). An odd throw alone cannot move it. From point 9 it finishes with a 2 or two 1s.</li>
+  <li>A single coin cannot strike a jodu; it rests beside it, and coins resting under a jodu are safe from other singles. The jodu owner's own single landing there strikes them all. Another jodu landing there strikes everyone, jodu included.</li></ul>
+  <h3>Extra rolls</h3>
+  <ul><li>One extra roll for each <b>different opponent</b> struck on a square — however many of their coins were there.</li></ul>
   <h3>Using every throw</h3>
   <ul><li>All throws must be used. If there is no order that uses every throw, they are all cancelled. Next is enabled only when the tally is empty.</li></ul>
   <button class="cbtn" id="rClose">Got it</button>
@@ -166,7 +188,7 @@ window.ASSETS={"board": "data:image/webp;base64,UklGRjBZBABXRUJQVlA4ICRZBADwVQud
 const Engine = (() => {
   const COLORS = ['gold', 'blue', 'red', 'green'];      // seat k: 0 bottom, 1 left, 2 top, 3 right (turn order)
   const THROWS = [1, 2, 3, 4, 5, 6, 12];
-  const BASE = -1, LAST_LOOP = 51, POINT9 = 57, DONE = 58;
+  const BASE = -1, LAST_LOOP = 51, POINT9 = 57, DONE = 58, HOME_COL_END = 4;
   const EXTRA_ROLL = new Set([1, 5, 6, 12]);
 
   // Orange/gold (bottom) path, steps 0..51 as [col,row]
@@ -177,198 +199,245 @@ const Engine = (() => {
     [7,8],[7,9],[7,10],[7,11],[7,12]];
   const SAFE = new Set(['4,4','8,4','4,8','8,8','6,0','0,6','12,6','6,12']);
   function rotCell(c, r, k) { for (let i = 0; i < k; i++) { const t = c; c = 12 - r; r = t; } return [c, r]; }
-  const CELL = COLORS.map((_, k) => P0.map(([c, r]) => rotCell(c, r, k)));   // CELL[k][step] -> [c,r]
+  const CELL = COLORS.map((_, k) => P0.map(([c, r]) => rotCell(c, r, k)));
   const cellKey = (k, step) => CELL[k][step].join(',');
   const isSafeStep = (k, step) => SAFE.has(cellKey(k, step));
+  const onLoop = s => s >= 0 && s <= LAST_LOOP;
 
   const clone = o => JSON.parse(JSON.stringify(o));
   const emptyTally = () => ({1:0,2:0,3:0,4:0,5:0,6:0,12:0});
   const tallyTotal = t => THROWS.reduce((a, v) => a + t[v], 0);
+  const comboKey = c => c.slice().sort((a, b) => a - b).join('+');
 
-  function newGame(seats) {          // seats: [{seat:0..3, name}]
+  function newGame(seats) {
     const players = seats.map(s => ({ seat: s.seat, color: COLORS[s.seat], name: s.name,
-      coins: [BASE,BASE,BASE,BASE,BASE,BASE], opened: false, struck: false, rank: null }));
+      coins: [BASE,BASE,BASE,BASE,BASE,BASE], pair: [-1,-1,-1,-1,-1,-1], opened: false, struck: false, rank: null }));
     players.sort((a, b) => a.seat - b.seat);
     return { players, turn: 0, phase: 'roll', tally: emptyTally(), round: [], bonus: 0,
       forbidden: [], strikes: [], history: [], redo: [], ranks: [], over: false,
-      msg: `${players[0].name}: roll the dhayakattai`, lastRoll: null, events: [] };
+      msg: `${players[0].name}: roll the dhayakattai`, lastRoll: null };
   }
-
   const cur = g => g.players[g.turn];
   const snap = g => clone({ players: g.players, tally: g.tally, bonus: g.bonus, phase: g.phase, ranks: g.ranks, over: g.over, msg: g.msg, strikes: g.strikes });
   function restore(g, s) { Object.assign(g, clone(s)); }
 
-  // ---------- move generation ----------
-  // returns list of {kind:'move'|'all6', from, to, t}
+  // ---------- units ----------
+  const isSingle = (p, i) => !p.pair || p.pair[i] < 0;
+  function singlesAt(p, step) { const r = []; p.coins.forEach((c, i) => { if (c === step && isSingle(p, i)) r.push(i); }); return r; }
+  function jodusAt(p, step) { const r = []; p.coins.forEach((c, i) => { if (c === step && !isSingle(p, i) && p.pair[i] > i) r.push([i, p.pair[i]]); }); return r; }
+  function jodusOf(p) { const r = []; p.coins.forEach((c, i) => { if (!isSingle(p, i) && p.pair[i] > i) r.push({ step: c, a: i, b: p.pair[i] }); }); return r; }
+
+  // ---------- single-coin moves ----------
   function legalMovesFor(p, t, forbidden) {
     const res = [], seen = new Set();
     const inBase = p.coins.some(c => c === BASE);
-    for (const s of p.coins) {
-      if (seen.has(s)) continue; seen.add(s);
+    p.coins.forEach((s, i) => {
+      if (!isSingle(p, i) || seen.has(s)) return; seen.add(s);
       let to = null;
       if (s === BASE) { if (t === 1 || t === 5) to = 0; }
       else if (s < DONE) {
-        if (t === 1 && inBase) continue;                 // dhayam goes to the base coins first
+        if (t === 1 && inBase) return;                   // dhayam goes to the base coins first
         const n = s + t;
         if (n <= DONE && (p.struck || n <= LAST_LOOP)) to = n;
       }
-      if (to === null) continue;
-      if (forbidden && forbidden.includes(`${s}:${t}`)) continue;
+      if (to === null) return;
+      if (forbidden && forbidden.includes(`${s}:${t}`)) return;
       res.push({ kind: 'move', from: s, to, t });
-    }
+    });
     return res;
   }
   function canAll6(p, tally) { return p.coins.every(c => c === BASE) && tally[1] > 0 && tally[5] > 0; }
 
-  function opponentsAt(g, k, step) {            // returns [{pi, ci}]
-    if (step < 0 || step > LAST_LOOP) return [];
-    const key = cellKey(k, step), out = [];
-    g.players.forEach((q, pi) => {
-      if (q.seat === k) return;
-      q.coins.forEach((c, ci) => { if (c >= 0 && c <= LAST_LOOP && cellKey(q.seat, c) === key) out.push({ pi, ci }); });
-    });
+  // ---------- jodu ----------
+  // starting points for a jodu move: existing jodus, or 2+ single coins on the same home-column square
+  function joduSources(p) {
+    const src = new Map();   // step -> 'jodu' | 'form'
+    jodusOf(p).forEach(j => { if (j.step < DONE) src.set(j.step, 'jodu'); });
+    for (let s = 0; s <= HOME_COL_END; s++) if (!src.has(s) && singlesAt(p, s).length >= 2) src.set(s, 'form');
+    return src;
+  }
+  // every sub-multiset of the tally with an even total (no 1s while coins wait in the centre)
+  function evenCombos(tally, noOnes) {
+    const vals = THROWS.filter(v => tally[v] > 0 && !(noOnes && v === 1)), out = [];
+    (function rec(i, acc, sum) {
+      if (i === vals.length) { if (acc.length && sum % 2 === 0) out.push(acc.slice()); return; }
+      const v = vals[i];
+      for (let n = 0; n <= tally[v]; n++) { for (let k = 0; k < n; k++) acc.push(v); rec(i + 1, acc, sum + v * n); for (let k = 0; k < n; k++) acc.pop(); }
+    })(0, [], 0);
     return out;
   }
+  function joduTarget(p, from, combo) {
+    const h = combo.reduce((a, b) => a + b, 0) / 2; const to = from + h;
+    if (to > DONE) return null; if (!p.struck && to > LAST_LOOP) return null; return to;
+  }
+  function legalJoduMoves(p, tally, forbidden, onlyFrom) {
+    const res = []; const src = joduSources(p); if (!src.size) return res;
+    const inBase = p.coins.some(c => c === BASE);
+    const combos = evenCombos(tally, inBase);
+    src.forEach((kind, from) => {
+      if (onlyFrom !== undefined && onlyFrom !== from) return;
+      combos.forEach(combo => {
+        const to = joduTarget(p, from, combo); if (to === null) return;
+        if (forbidden && forbidden.includes(`J${from}:${comboKey(combo)}`)) return;
+        res.push({ kind: 'jodu', from, to, combo, form: kind === 'form' });
+      });
+    });
+    return res;
+  }
 
-  // ---------- feasibility: can ALL throws in the tally be used (in some order)? ----------
+  // ---------- strike resolution ----------
+  function strikeVictims(g, p, to, moverIsJodu) {
+    if (!onLoop(to) || isSafeStep(p.seat, to)) return [];
+    const key = cellKey(p.seat, to);
+    const occ = [];   // {pi, ci, jodu}
+    g.players.forEach((q, pi) => { if (q.seat === p.seat) return;
+      q.coins.forEach((c, ci) => { if (onLoop(c) && cellKey(q.seat, c) === key) occ.push({ pi, ci, jodu: !isSingle(q, ci) }); }); });
+    if (!occ.length) return [];
+    const oppJodu = occ.some(o => o.jodu);
+    if (moverIsJodu) return oppJodu ? occ : occ.filter(o => !o.jodu);
+    if (oppJodu) return [];                                   // a single coin cannot strike under a jodu's shelter
+    return occ;                                                // own jodu here or no jodu: strike all singles
+  }
+  function applyStrike(g, victims) {
+    const seats = new Set(), out = [];
+    victims.forEach(o => { const q = g.players[o.pi]; seats.add(q.seat); out.push({ seat: q.seat, from: q.coins[o.ci] });
+      const partner = q.pair[o.ci]; q.coins[o.ci] = BASE; q.pair[o.ci] = -1; if (partner >= 0 && q.pair[partner] === o.ci) q.pair[partner] = -1; });
+    return { struck: out, players: seats.size };
+  }
+
+  // ---------- feasibility: can ALL throws in the tally be used in some order? ----------
   function feasible(g) {
     const p = cur(g);
-    const strikeCells = new Set();               // cells (absolute) holding opponent coins on non-safe squares
-    g.players.forEach(q => { if (q.seat !== p.seat) q.coins.forEach(c => {
-      if (c >= 0 && c <= LAST_LOOP && !isSafeStep(q.seat, c)) strikeCells.add(cellKey(q.seat, c)); }); });
-    const memo = new Map(); let nodes = 0; const LIMIT = 300000;
-    function rec(coins, struck, tally) {
-      if (coins.every(c => c === DONE)) return true;
-      if (tallyTotal(tally) === 0) return true;
-      if (++nodes > LIMIT) return true;            // give the benefit of the doubt on huge searches
-      const key = coins.slice().sort((a,b)=>a-b).join(',') + '|' + (struck?1:0) + '|' + THROWS.map(v => tally[v]).join(',');
+    const oppSingles = new Set(), oppJodus = new Set();
+    g.players.forEach(q => { if (q.seat !== p.seat) q.coins.forEach((c, i) => {
+      if (onLoop(c) && !isSafeStep(q.seat, c)) (isSingle(q, i) ? oppSingles : oppJodus).add(cellKey(q.seat, c)); }); });
+    const strikes = (cell, isJodu) => isJodu ? (oppSingles.has(cell) || oppJodus.has(cell)) : (!oppJodus.has(cell) && oppSingles.has(cell));
+    const memo = new Map(); let nodes = 0; const LIMIT = 250000;
+    function rec(st) {
+      if (st.coins.every(c => c === DONE)) return true;
+      if (tallyTotal(st.tally) === 0) return true;
+      if (++nodes > LIMIT) return true;
+      const sing = [], jod = [];
+      st.coins.forEach((c, i) => { if (st.pair[i] < 0) sing.push(c); else if (st.pair[i] > i) jod.push(c); });
+      const key = sing.sort((a,b)=>a-b).join(',') + '/' + jod.sort((a,b)=>a-b).join(',') + '|' + (st.struck?1:0) + '|' + THROWS.map(v => st.tally[v]).join(',');
       if (memo.has(key)) return memo.get(key);
       let ok = false;
-      const pp = { coins, struck };
-      if (canAll6(pp, tally)) {
-        const t2 = { ...tally }; t2[1]--; t2[5]--;
-        ok = rec([0,0,0,0,0,0], struck, t2);
-      }
+      const pp = { coins: st.coins, pair: st.pair, struck: st.struck, seat: p.seat };
+      if (canAll6(pp, st.tally)) { const t2 = { ...st.tally }; t2[1]--; t2[5]--; ok = rec({ coins: [0,0,0,0,0,0], pair: st.pair.slice(), struck: st.struck, tally: t2 }); }
       for (const t of THROWS) {
-        if (ok) break;
-        if (!tally[t]) continue;
+        if (ok) break; if (!st.tally[t]) continue;
         for (const m of legalMovesFor(pp, t, g.forbidden)) {
-          const c2 = coins.slice(); c2[c2.indexOf(m.from)] = m.to;
-          const s2 = struck || (m.to <= LAST_LOOP && strikeCells.has(cellKey(p.seat, m.to)));
-          const t2 = { ...tally }; t2[t]--;
-          if (rec(c2, s2, t2)) { ok = true; break; }
+          const c2 = st.coins.slice(); const ci = c2.findIndex((c, i) => c === m.from && st.pair[i] < 0); c2[ci] = m.to;
+          const s2 = st.struck || (onLoop(m.to) && !isSafeStep(p.seat, m.to) && strikes(cellKey(p.seat, m.to), false));
+          const t2 = { ...st.tally }; t2[t]--;
+          if (rec({ coins: c2, pair: st.pair, struck: s2, tally: t2 })) { ok = true; break; }
         }
+      }
+      if (!ok) for (const m of legalJoduMoves(pp, st.tally, g.forbidden)) {
+        const c2 = st.coins.slice(), pr = st.pair.slice();
+        let a, b;
+        if (m.form) { const s = []; c2.forEach((c, i) => { if (c === m.from && pr[i] < 0 && s.length < 2) s.push(i); }); [a, b] = s; pr[a] = b; pr[b] = a; }
+        else { a = c2.findIndex((c, i) => c === m.from && pr[i] > i); b = pr[a]; }
+        c2[a] = c2[b] = m.to;
+        const s2 = st.struck || (onLoop(m.to) && !isSafeStep(p.seat, m.to) && strikes(cellKey(p.seat, m.to), true));
+        const t2 = { ...st.tally }; m.combo.forEach(v => t2[v]--);
+        if (rec({ coins: c2, pair: pr, struck: s2, tally: t2 })) { ok = true; break; }
       }
       memo.set(key, ok); return ok;
     }
-    return rec(p.coins.slice(), p.struck, { ...g.tally });
+    return rec({ coins: p.coins.slice(), pair: p.pair.slice(), struck: p.struck, tally: { ...g.tally } });
   }
 
   function anyMoveNow(g) {
     const p = cur(g);
     if (canAll6(p, g.tally)) return true;
-    return THROWS.some(t => g.tally[t] > 0 && legalMovesFor(p, t, g.forbidden).length > 0);
+    if (THROWS.some(t => g.tally[t] > 0 && legalMovesFor(p, t, g.forbidden).length > 0)) return true;
+    return legalJoduMoves(p, g.tally, g.forbidden).length > 0;
   }
 
   // ---------- rolling ----------
-  function rollValue(rand = Math.random) {
-    const a = Math.floor(rand() * 4), b = Math.floor(rand() * 4);
-    return { a, b, v: (a + b) === 0 ? 12 : a + b };
-  }
-
+  function rollValue(rand = Math.random) { const a = Math.floor(rand() * 4), b = Math.floor(rand() * 4); return { a, b, v: (a + b) === 0 ? 12 : a + b }; }
   function canRoll(g) { return !g.over && (g.phase === 'roll' || (g.phase === 'move' && g.bonus > 0 && g.round.length === 0)); }
-
-  // apply one throw; returns events
   function applyRoll(g, r) {
     if (!canRoll(g) && g.phase !== 'rolling') throw new Error('cannot roll now');
     const p = cur(g); const ev = [];
-    if (g.phase !== 'rolling') {                     // starting a new round
+    if (g.phase !== 'rolling') {
       if (g.phase === 'move') { g.bonus--; g.isBonusRound = true; } else g.isBonusRound = false;
-      g.history = []; g.redo = [];                   // a roll is a commit point: no undo past it
+      g.history = []; g.redo = [];                    // a roll is a commit point
       g.phase = 'rolling'; g.round = [];
     }
     g.round.push(r.v); g.lastRoll = r;
     if (EXTRA_ROLL.has(r.v)) { g.msg = `${r.v} — roll again`; return ev; }
-    // round ends
     const round = g.round; g.round = [];
     if (!p.opened) {
       if (round.includes(1)) { p.opened = true; ev.push('opened'); }
-      else {
-        g.msg = `No dhayam this round (${round.join(', ')}) — throws wasted`;
-        ev.push('wasted');
-        return finishRoundCheck(g, ev);
-      }
+      else { g.msg = `No dhayam this round (${round.join(', ')}) — throws wasted`; ev.push('wasted'); return finishRoundCheck(g, ev); }
     }
     round.forEach(v => g.tally[v]++);
     return finishRoundCheck(g, ev);
   }
-
   function finishRoundCheck(g, ev) {
     g.phase = 'move';
     if (tallyTotal(g.tally) === 0 && g.bonus === 0) { g.phase = 'done'; if (!ev.includes('wasted')) g.msg = 'Turn over — tap Next'; return ev; }
     if (tallyTotal(g.tally) === 0) { g.msg = `Roll your extra chance (${g.bonus} left)`; return ev; }
     if (feasible(g)) { g.msg = `${cur(g).name}: pick a number, then a coin`; return ev; }
-    // not every throw can be used
     if (g.isBonusRound && g.strikes.length) {
-      let reverted = 0;
       while (g.strikes.length) {
-        const s = g.strikes.pop();
-        restore(g, s.snap);
-        g.forbidden.push(s.key); reverted++;
+        const s = g.strikes.pop(); restore(g, s.snap); g.forbidden.push(s.key);
         if (tallyTotal(g.tally) === 0 || feasible(g)) break;
       }
-      g.history = []; g.redo = [];
-      ev.push('strikeReverted');
-      if (tallyTotal(g.tally) > 0 && feasible(g)) {
-        g.phase = 'move';
-        g.msg = `Strike reverted: after the extra roll, not all your throws could be used. Choose another move.`;
-        return ev;
-      }
+      g.history = []; g.redo = []; ev.push('strikeReverted');
+      if (tallyTotal(g.tally) > 0 && feasible(g)) { g.phase = 'move'; g.msg = 'Strike reverted: after the extra roll, not all your throws could be used. Choose another move.'; return ev; }
     }
-    // no way to use all throws -> cancel everything left
     g.tally = emptyTally(); g.bonus = 0; g.phase = 'done';
     g.msg = 'No legal move — these throws cannot all be used, so they are cancelled. Tap Next.';
-    ev.push('cancelled');
-    return ev;
+    ev.push('cancelled'); return ev;
   }
 
   // ---------- moving ----------
+  function landing(g, p, before, to, isJodu, key, ev) {
+    const victims = strikeVictims(g, p, to, isJodu);
+    if (victims.length) {
+      const r = applyStrike(g, victims); ev.struck = r.struck; ev.strikePlayers = r.players;
+      p.struck = true; g.bonus += r.players;            // one extra roll per opponent struck on this square
+      g.strikes.push({ snap: before, key });
+    }
+  }
   function doMove(g, from, t) {
     const p = cur(g); if (g.phase !== 'move' || !g.tally[t]) return null;
-    const m = legalMovesFor(p, t, g.forbidden).find(x => x.from === from);
-    if (!m) return null;
-    const before = snap(g);
-    g.history.push(before); g.redo = [];
-    const ci = p.coins.indexOf(from);
+    const m = legalMovesFor(p, t, g.forbidden).find(x => x.from === from); if (!m) return null;
+    const before = snap(g); g.history.push(before); g.redo = [];
+    const ci = p.coins.findIndex((c, i) => c === from && isSingle(p, i));
     p.coins[ci] = m.to; g.tally[t]--;
-    const ev = { type: 'move', seat: p.seat, from, to: m.to, t, struck: [] };
-    if (m.to <= LAST_LOOP && !isSafeStep(p.seat, m.to)) {
-      const opp = opponentsAt(g, p.seat, m.to);
-      if (opp.length) {
-        opp.forEach(o => { ev.struck.push({ seat: g.players[o.pi].seat, from: g.players[o.pi].coins[o.ci] }); g.players[o.pi].coins[o.ci] = BASE; });
-        p.struck = true; g.bonus += opp.length;
-        g.strikes.push({ snap: before, key: `${from}:${t}` });
-      }
-    }
+    const ev = { type: 'move', seat: p.seat, from, to: m.to, t, struck: [], jodu: false };
+    landing(g, p, before, m.to, false, `${from}:${t}`, ev);
     if (m.to === DONE) ev.finished = true;
-    afterAction(g, ev);
-    return ev;
+    afterAction(g, ev); return ev;
   }
-
+  function doJodu(g, from, combo) {
+    const p = cur(g); if (g.phase !== 'move') return null;
+    const key = comboKey(combo);
+    const m = legalJoduMoves(p, g.tally, g.forbidden, from).find(x => comboKey(x.combo) === key); if (!m) return null;
+    const before = snap(g); g.history.push(before); g.redo = [];
+    let a, b;
+    if (m.form) { const s = singlesAt(p, from); [a, b] = s; p.pair[a] = b; p.pair[b] = a; }
+    else { [a, b] = jodusAt(p, from)[0]; }
+    p.coins[a] = p.coins[b] = m.to; combo.forEach(v => g.tally[v]--);
+    const ev = { type: 'move', seat: p.seat, from, to: m.to, combo, struck: [], jodu: true, formed: m.form };
+    landing(g, p, before, m.to, true, `J${from}:${key}`, ev);
+    if (m.to === DONE) ev.finished = true;
+    afterAction(g, ev); return ev;
+  }
   function doAll6(g) {
     const p = cur(g); if (g.phase !== 'move' || !canAll6(p, g.tally)) return null;
     g.history.push(snap(g)); g.redo = [];
-    p.coins = [0,0,0,0,0,0]; g.tally[1]--; g.tally[5]--;
-    const ev = { type: 'all6', seat: p.seat };
-    afterAction(g, ev); return ev;
+    p.coins = [0,0,0,0,0,0]; p.pair = [-1,-1,-1,-1,-1,-1]; g.tally[1]--; g.tally[5]--;
+    const ev = { type: 'all6', seat: p.seat }; afterAction(g, ev); return ev;
   }
-
   function afterAction(g, ev) {
     const p = cur(g);
     if (p.coins.every(c => c === DONE)) {
-      p.rank = g.ranks.length + 1; g.ranks.push(p.seat);
-      g.tally = emptyTally(); g.bonus = 0; g.phase = 'done';
-      ev.won = true;
+      p.rank = g.ranks.length + 1; g.ranks.push(p.seat); g.tally = emptyTally(); g.bonus = 0; g.phase = 'done'; ev.won = true;
       const left = g.players.filter(q => q.rank === null);
       if (left.length <= 1) { left.forEach(q => { q.rank = g.ranks.length + 1; g.ranks.push(q.seat); }); g.over = true; g.msg = `${p.name} finishes! Game over.`; }
       else g.msg = `${p.name} finishes in position ${p.rank}! Tap Next.`;
@@ -378,10 +447,9 @@ const Engine = (() => {
     if (left === 0 && g.bonus === 0) { g.phase = 'done'; g.msg = 'All throws used — tap Next'; }
     else if (left === 0) g.msg = `You struck! Roll your extra chance (${g.bonus})`;
     else if (!anyMoveNow(g)) g.msg = g.bonus > 0 ? `Roll your extra chance first (${g.bonus})` : 'This order leaves a throw unusable — tap Undo and try another order';
-    else g.msg = g.bonus > 0 ? `Strike! ${g.bonus} extra roll${g.bonus>1?'s':''} waiting — use throws or roll` : 'Pick a number, then a coin';
+    else g.msg = g.bonus > 0 ? `Strike! ${g.bonus} extra roll${g.bonus > 1 ? 's' : ''} waiting — use throws or roll` : 'Pick a number, then a coin';
   }
-
-  function undo(g) { if (!g.history.length) return false; g.redo.push(snap(g)); const s = g.history.pop(); restore(g, s); return true; }
+  function undo(g) { if (!g.history.length) return false; g.redo.push(snap(g)); restore(g, g.history.pop()); return true; }
   function redo(g) { if (!g.redo.length) return false; g.history.push(snap(g)); restore(g, g.redo.pop()); return true; }
   function canNext(g) { return !g.over && g.phase === 'done' && g.round.length === 0; }
   function next(g) {
@@ -390,13 +458,14 @@ const Engine = (() => {
     do { i = (i + 1) % n; } while (g.players[i].rank !== null);
     g.turn = i; g.phase = 'roll'; g.tally = emptyTally(); g.bonus = 0; g.round = [];
     g.forbidden = []; g.strikes = []; g.history = []; g.redo = [];
-    g.msg = `${cur(g).name}: roll the dhayakattai`;
-    return true;
+    g.msg = `${cur(g).name}: roll the dhayakattai`; return true;
   }
+  function migrate(g) { g.players.forEach(p => { if (!p.pair) p.pair = [-1,-1,-1,-1,-1,-1]; }); return g; }
 
-  return { COLORS, THROWS, BASE, LAST_LOOP, POINT9, DONE, CELL, SAFE, P0, rotCell, cellKey, isSafeStep,
-    newGame, cur, legalMovesFor, canAll6, feasible, anyMoveNow, rollValue, canRoll, applyRoll,
-    doMove, doAll6, undo, redo, canNext, next, tallyTotal, opponentsAt, clone };
+  return { COLORS, THROWS, BASE, LAST_LOOP, POINT9, DONE, HOME_COL_END, CELL, SAFE, P0, rotCell, cellKey, isSafeStep,
+    newGame, cur, legalMovesFor, legalJoduMoves, joduSources, evenCombos, comboKey, canAll6, feasible, anyMoveNow,
+    rollValue, canRoll, applyRoll, doMove, doJodu, doAll6, undo, redo, canNext, next, tallyTotal, isSingle, singlesAt, jodusAt, jodusOf,
+    strikeVictims, clone, migrate };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -413,7 +482,7 @@ const Y = [50,144,234,324,413,494,583,673,764,847,935,1024,1109,1198];
 const S = 88;
 const $ = id => document.getElementById(id);
 let g = null;
-const ui = { selThrow: null, selFrom: null, rolling: false, anims: [], hits: [], cells: {}, sound: true };
+const ui = { selThrow: null, selFrom: null, selJodu: false, rolling: false, anims: [], hits: [], cells: {}, sound: true };
 try { ui.sound = localStorage.getItem('dhayam_sound') !== '0'; } catch (e) {}
 
 // ---------------- geometry (same rules as the approved previews) ----------------
@@ -450,38 +519,46 @@ function stepXY(k, step) {               // single-coin position used for move a
 }
 
 // ---------------- layout of all coins for drawing + tapping ----------------
-function layout(skip) {   // skip: [{seat, step, n}] coins hidden (being animated)
+function layout(skip) {   // skip: [{seat, step, jodu, n}] units hidden while animating
   const items = [], badges = [], hits = [], cells = {};
-  const hidden = {}; (skip || []).forEach(s => { const key = s.seat + ':' + s.step; hidden[key] = (hidden[key] || 0) + (s.n || 1); });
-  const take = (seat, step) => { const key = seat + ':' + step; if (hidden[key] > 0) { hidden[key]--; return false; } return true; };
+  const hidden = {}; (skip || []).forEach(s => { const key = s.seat + ':' + s.step + (s.jodu ? ':J' : ''); hidden[key] = (hidden[key] || 0) + (s.n || 1); });
+  const take = (seat, step, j) => { const key = seat + ':' + step + (j ? ':J' : ''); if (hidden[key] > 0) { hidden[key]--; return false; } return true; };
   const homes = {};
   g.players.forEach(p => {
     const k = p.seat; let bi = 0, fi = 0;
-    const bases = p.coins.filter(c => c === E.BASE).length;
-    p.coins.forEach(c => {
-      if (!take(k, c)) { if (c === E.BASE) bi++; if (c === E.DONE) fi++; return; }
+    p.coins.forEach((c, i) => {
+      const isJ = !E.isSingle(p, i);
+      if (isJ && p.pair[i] < i && c !== E.DONE) return;         // draw each jodu once (from its first coin)
+      const jodu = isJ && c !== E.DONE;
+      if (!take(k, c, jodu)) { if (c === E.BASE) bi++; if (c === E.DONE) fi++; return; }
       if (c === E.BASE) { const [x, y] = baseXY(k, bi++); items.push({ seat: k, step: c, x, y, h: .50 * S }); hits.push({ seat: k, step: c, x, y, r: .32 * S }); }
       else if (c === E.DONE) { const [x, y] = finXY(k, fi++); items.push({ seat: k, step: c, x, y, h: .50 * S }); }
-      else if (c <= E.LAST_LOOP) { const key = E.cellKey(k, c); (cells[key] = cells[key] || []).push({ seat: k, step: c }); }
-      else { const hk = k + ':' + (c - 52); homes[hk] = (homes[hk] || 0) + 1; }
+      else if (c <= E.LAST_LOOP) { const key = E.cellKey(k, c); (cells[key] = cells[key] || []).push({ seat: k, step: c, jodu }); }
+      else { const hk = k + ':' + (c - 52); (homes[hk] = homes[hk] || []).push({ seat: k, step: c, jodu }); }
     });
   });
   for (const key in cells) {
-    const list = cells[key].sort((a, b) => a.seat - b.seat);
+    const list = cells[key].sort((a, b) => a.seat - b.seat || (b.jodu - a.jodu));
     const [c, r] = key.split(',').map(Number); const [cx, cy] = cellCenter(c, r);
-    if (list.length <= 6) {
+    const coins = list.reduce((n, u) => n + (u.jodu ? 2 : 1), 0);
+    if (coins <= 6) {
       const [pts, hh] = ARR[list.length];
-      list.forEach((o, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: o.seat, step: o.step, x, y, h: hh * S }); });
+      list.forEach((o, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: o.seat, step: o.step, jodu: o.jodu, x, y, h: hh * S }); });
     } else {
-      const groups = []; [0,1,2,3].forEach(s => { const n = list.filter(o => o.seat === s).length; if (n) groups.push({ seat: s, n, step: list.find(o => o.seat === s).step }); });
-      const pts = GROUP[groups.length], hh = (groups.length <= 2 ? .64 : .60) * S;
-      groups.forEach((gr, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: gr.seat, step: gr.step, x, y, h: hh }); badges.push({ x: x + hh * .30, y: y + hh * .28, n: gr.n }); });
+      const groups = [];
+      list.filter(u => u.jodu).forEach(u => groups.push({ seat: u.seat, step: u.step, jodu: true, n: 1 }));
+      [0,1,2,3].forEach(s => { const n = list.filter(o => o.seat === s && !o.jodu).length; if (n) groups.push({ seat: s, n, step: list.find(o => o.seat === s && !o.jodu).step }); });
+      groups.sort((a, b) => a.seat - b.seat);
+      const pts = GROUP[groups.length] || groups.map((_, i) => [((i % 3) - 1) * .3, -.17 + Math.floor(i / 3) * .32]);
+      const hh = (groups.length <= 2 ? .64 : groups.length <= 4 ? .60 : .46) * S;
+      groups.forEach((gr, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: gr.seat, step: gr.step, jodu: !!gr.jodu, x, y, h: hh });
+        if (!gr.jodu) badges.push({ x: x + hh * .30, y: y + hh * .28, n: gr.n }); });
     }
-    list.forEach(o => hits.push({ seat: o.seat, step: o.step, x: cx, y: cy, r: .5 * S, cell: key, count: list.length }));
+    list.forEach(o => hits.push({ seat: o.seat, step: o.step, jodu: o.jodu, x: cx, y: cy, r: .5 * S, cell: key, count: coins }));
   }
   for (const hk in homes) {
-    const [k, i] = hk.split(':').map(Number), n = homes[hk], hh = (n === 1 ? .62 : .56) * S;
-    for (let j = 0; j < n; j++) { const [x, y] = homeXY(k, i, j, hh); items.push({ seat: k, step: 52 + i, x, y, h: hh }); hits.push({ seat: k, step: 52 + i, x, y, r: .36 * S }); }
+    const [k, i] = hk.split(':').map(Number), units = homes[hk], hh = (units.length === 1 ? .62 : .56) * S;
+    units.sort((a, b) => b.jodu - a.jodu).forEach((u, j) => { const [x, y] = homeXY(k, i, j, hh); items.push({ seat: k, step: u.step, jodu: u.jodu, x, y, h: hh }); hits.push({ seat: k, step: u.step, jodu: u.jodu, x, y, r: .36 * S }); });
   }
   return { items, badges, hits, cells };
 }
@@ -516,24 +593,35 @@ function resize() {
 function drawCoin(seat, x, y, h, opt = {}) {
   const sp = SPRITE[COLORS[seat]]; const hh = h * sp.h / sp.ih, w = hh * sp.w / sp.h;
   const by = y + h * .45;
-  const lift = opt.sel ? h * .10 : 0;
+  const lift = (opt.sel || opt.lift) ? h * .10 : 0;
   ctx.save(); ctx.translate(x, by); ctx.scale(1, .26);
   const sr = w * (opt.sel ? .75 : .62);
   const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, sr); gr.addColorStop(0, `rgba(30,12,0,${opt.sel ? .75 : .55})`); gr.addColorStop(1, 'rgba(30,12,0,0)');
   ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
   if (opt.sel) {                       // tapped coin: thick black ring with a thin gold edge
     ctx.save(); ctx.translate(x, by); ctx.scale(1, .34);
-    ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(15,8,4,.95)'; ctx.beginPath(); ctx.arc(0, 0, w * .70, 0, Math.PI * 2); ctx.stroke();
-    ctx.lineWidth = 3; ctx.strokeStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(0, 0, w * .70 + 7, 0, Math.PI * 2); ctx.stroke();
+    const rr = w * .70 * (opt.ringScale || 1);
+    ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(15,8,4,.95)'; ctx.beginPath(); ctx.arc(0, 0, rr, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(0, 0, rr + 7, 0, Math.PI * 2); ctx.stroke();
     ctx.restore();
   } else if (opt.glow) {               // can move with the chosen number: pulsing charcoal ring
     const pulse = .5 + .5 * Math.sin(performance.now() / 200);
     ctx.save(); ctx.translate(x, by); ctx.scale(1, .34);
     ctx.lineWidth = 6 + 3 * pulse; ctx.strokeStyle = `rgba(35,28,26,${.55 + .4 * pulse})`;
-    ctx.beginPath(); ctx.arc(0, 0, w * .66, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+    ctx.beginPath(); ctx.arc(0, 0, w * .66 * (opt.ringScale || 1), 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
   ctx.drawImage(sp.cv, x - w / 2, y - hh / 2 - lift, w, hh);
   if (opt.ripe) { ctx.font = `${Math.round(h * .30)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥭', x + w * .36, y - h * .30 - lift); }
+}
+function drawJodu(seat, x, y, h, opt = {}) {
+  const sp = SPRITE[COLORS[seat]]; const w = h * sp.w / sp.ih * .78;
+  const by = y + h * .47;
+  ctx.save(); ctx.translate(x, by); ctx.scale(1, .32);                       // gold ring at the base
+  ctx.lineWidth = 7; ctx.strokeStyle = '#5a3205'; ctx.beginPath(); ctx.arc(0, 0, w * .95, 0, Math.PI * 2); ctx.stroke();
+  ctx.lineWidth = 4; ctx.strokeStyle = '#ffd36b'; ctx.shadowColor = '#ffcf4a'; ctx.shadowBlur = 10; ctx.beginPath(); ctx.arc(0, 0, w * .95, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+  drawCoin(seat, x + h * .13, y - h * .05, h, { glow: opt.glow, sel: opt.sel, ripe: false, ringScale: 1.35 });
+  drawCoin(seat, x - h * .11, y + h * .03, h, { ripe: opt.ripe, noShadowRing: true, lift: opt.sel });
 }
 function draw() {
   if (!g || !IMG.board.complete) return;
@@ -543,15 +631,16 @@ function draw() {
   const L = layout(skip); ui.hits = L.hits; ui.cells = L.cells;
   const p = E.cur(g); const movable = movableSteps();
   let selDone = false;
-  L.items.sort((a, b) => a.y - b.y).forEach(i => drawCoin(i.seat, i.x, i.y, i.h, {
-    glow: i.seat === p.seat && movable.has(i.step) && !g.over,
-    sel: i.seat === p.seat && ui.selFrom === i.step && !selDone && (selDone = true),
-    ripe: i.step >= 39 && i.step < E.DONE }));
+  L.items.sort((a, b) => a.y - b.y).forEach(i => {
+    const mk = (i.jodu ? 'J' : '') + i.step, mine = i.seat === p.seat && !g.over;
+    const opt = { glow: mine && movable.has(mk), ripe: i.step >= 39 && i.step < E.DONE,
+      sel: mine && ui.selFrom === i.step && !!ui.selJodu === !!i.jodu && !selDone && (selDone = true) };
+    (i.jodu ? drawJodu : drawCoin)(i.seat, i.x, i.y, i.h, opt); });
   L.badges.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, Math.PI * 2); ctx.fillStyle = '#7a140a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd778'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.n, b.x, b.y + 1); });
   // animating coins on top
   const now = performance.now();
-  ui.anims.forEach(a => { const [x, y, h] = a.pos(now); drawCoin(a.seat, x, y, h); });
+  ui.anims.forEach(a => { const [x, y, h] = a.pos(now); (a.jodu ? drawJodu : drawCoin)(a.seat, x, y, h); });
 }
 let rafOn = false;
 function loop() {
@@ -566,8 +655,9 @@ function kick() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
 function movableSteps() {
   const set = new Set(); if (!g || g.phase !== 'move' || ui.rolling) return set;
   const p = E.cur(g);
-  const ts = ui.selThrow ? [ui.selThrow] : (ui.selFrom !== null ? [] : []);
-  ts.forEach(t => E.legalMovesFor(p, t, g.forbidden).forEach(m => set.add(m.from)));
+  if (!ui.selThrow) return set;
+  E.legalMovesFor(p, ui.selThrow, g.forbidden).forEach(m => set.add('' + m.from));
+  E.legalJoduMoves(p, g.tally, g.forbidden).forEach(m => { if (m.combo.includes(ui.selThrow)) { set.add('J' + m.from); if (m.form) set.add('' + m.from); } });
   return set;
 }
 
@@ -688,6 +778,7 @@ function refresh() {
   $('undoBtn').disabled = busy || !g.history.length;
   $('redoBtn').disabled = busy || !g.redo.length;
   $('all6Btn').classList.toggle('show', g.phase === 'move' && E.canAll6(p, g.tally) && !busy);
+  $('joduBtn').classList.toggle('show', g.phase === 'move' && !busy && ui.selFrom !== null && !ui.selJodu && E.joduSources(p).get(ui.selFrom) === 'form' && E.legalJoduMoves(p, g.tally, g.forbidden, ui.selFrom).length > 0);
   $('trayHint').textContent = (E.canRoll(g) || g.phase === 'rolling') && !busy ? (g.phase === 'rolling' ? 'Roll again — tap here' : 'Tap here to roll the dhayakattai') : '';
   const pl = $('players'); pl.innerHTML = '';
   g.players.forEach((q, i) => { const d = document.createElement('div'); d.className = 'pchip' + (i === g.turn ? ' on' : '');
@@ -727,7 +818,7 @@ function explain(p, from, t) {
 function tryMove(from, t) {
   const p = E.cur(g);
   if (!E.legalMovesFor(p, t, g.forbidden).some(m => m.from === from)) { toast(explain(p, from, t)); return; }
-  const seat = p.seat; const ev = E.doMove(g, from, t); ui.selThrow = null; ui.selFrom = null;
+  const ev = E.doMove(g, from, t); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false;
   if (!ev) return;
   animateMove(ev); save();
 }
@@ -737,14 +828,14 @@ function animateMove(ev) {
   else for (let s = ev.from; s <= ev.to; s++) pts.push(stepXY(seat, s));
   const per = ev.from === E.BASE ? 260 : 120, dur = per * (pts.length - 1), t0 = performance.now();
   let lastIdx = 0;
-  const a = { seat, t0, dur, hide: [{ seat, step: ev.to }], pos(now) {
+  const a = { seat, t0, dur, jodu: ev.jodu && ev.to !== E.DONE, hide: ev.jodu ? (ev.to === E.DONE ? [{ seat, step: ev.to, n: 2 }] : [{ seat, step: ev.to, jodu: true }]) : [{ seat, step: ev.to }], pos(now) {
     const u = Math.min(1, (now - t0) / dur) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u)), f = u - i;
     if (i > lastIdx) { lastIdx = i; sTap(); }
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
     return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * S * .28, .70 * S]; },
     done() { sTap();
-      if (ev.struck.length) { sStrike(); toast(`வெட்டு! Struck ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} — extra roll`); ev.struck.forEach((s, n) => flyHome(s, n)); }
-      if (ev.finished) toast('பழுத்தாச்சு! A coin is home');
+      if (ev.struck.length) { sStrike(); toast(`வெட்டு! Struck ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} — ${ev.strikePlayers} extra roll${ev.strikePlayers > 1 ? 's' : ''}`); ev.struck.forEach((s, n) => flyHome(s, n)); }
+      if (ev.finished) toast(ev.jodu ? 'பழுத்தாச்சு! Jodu is home' : 'பழுத்தாச்சு! A coin is home'); else if (ev.formed) toast('Jodu formed!');
       if (ev.won) { sWin(); if (g.over) setTimeout(showWin, 900); }
       refresh(); } };
   ui.anims.push(a); refresh();
@@ -779,26 +870,68 @@ cv.addEventListener('click', e => {
   let best = null, bd = 1e9;
   ui.hits.forEach(h => { if (h.seat !== p.seat) return; const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * 1.35 && d < bd) { bd = d; best = h; } });
   if (!best) { if (ui.selFrom !== null || ui.selThrow) { ui.selFrom = null; ui.selThrow = null; refresh(); } return; }
-  onCoin(best.step);
+  onCoin(best.step, best.jodu);
 });
-function onCoin(step) {
+function onCoin(step, jodu) {
   if (g.phase !== 'move') { if (g.phase === 'roll' || g.phase === 'rolling') toast('Roll first'); return; }
-  if (ui.selThrow) { tryMove(step, ui.selThrow); return; }
-  ui.selFrom = ui.selFrom === step ? null : step; refresh();
+  if (jodu) { openJodu(step, ui.selThrow); return; }
+  if (ui.selThrow) {
+    const p = E.cur(g);
+    if (!E.legalMovesFor(p, ui.selThrow, g.forbidden).some(m => m.from === step) && E.joduSources(p).get(step) === 'form' &&
+        E.legalJoduMoves(p, g.tally, g.forbidden, step).some(m => m.combo.includes(ui.selThrow))) { openJodu(step, ui.selThrow); return; }
+    tryMove(step, ui.selThrow); return; }
+  ui.selFrom = ui.selFrom === step ? null : step; ui.selJodu = false; refresh();
 }
 function openZoom(cellKey) {
   const list = ui.cells[cellKey] || []; const p = E.cur(g);
   const [c, r] = cellKey.split(',').map(Number); const safe = E.SAFE.has(cellKey);
   $('zTitle').textContent = `${safe ? 'Safe square' : 'Square'} · ${list.length} coins`;
   const grid = $('zGrid'); grid.innerHTML = '';
-  [0,1,2,3].forEach(s => { const n = list.filter(o => o.seat === s); if (!n.length) return;
-    const pl = g.players.find(q => q.seat === s); const row = document.createElement('div'); row.className = 'zrow' + (s === p.seat ? ' mine' : '');
-    row.innerHTML = `<b>${esc(pl.name)}${s === p.seat ? '<br><small>tap to select</small>' : ''}</b>` + n.map(() => `<img src="${A['coin_' + pl.color]}">`).join('');
-    if (s === p.seat) row.onclick = () => { $('zoom').classList.remove('show'); onCoin(n[0].step); };
-    grid.appendChild(row); });
+  [0,1,2,3].forEach(s => { const pl = g.players.find(q => q.seat === s); if (!pl) return;
+    [true, false].forEach(j => { const n = list.filter(o => o.seat === s && !!o.jodu === j); if (!n.length) return;
+      const row = document.createElement('div'); row.className = 'zrow' + (s === p.seat ? ' mine' : '');
+      const img = `<img src="${A['coin_' + pl.color]}">`;
+      row.innerHTML = `<b>${esc(pl.name)}${j ? ' · jodu' : ''}${s === p.seat ? '<br><small>tap to select</small>' : ''}</b>` +
+        (j ? n.map(() => `<span class="zj">${img}${img}</span>`).join('') : n.map(() => img).join(''));
+      if (s === p.seat) row.onclick = () => { $('zoom').classList.remove('show'); onCoin(n[0].step, j); };
+      grid.appendChild(row); }); });
   $('zoom').classList.add('show');
 }
 $('zClose').onclick = () => $('zoom').classList.remove('show');
+// ---------------- jodu card ----------------
+const J = { from: null, picked: [] };
+function openJodu(from, preThrow) {
+  const p = E.cur(g); const moves = E.legalJoduMoves(p, g.tally, g.forbidden, from);
+  if (!moves.length) { toast(E.joduSources(p).has(from) ? 'No even combination of your throws can move this jodu' : 'A jodu forms only from two coins on the same square of your home column'); return; }
+  J.from = from; J.picked = [];
+  const throws = []; E.THROWS.forEach(v => { for (let i = 0; i < g.tally[v]; i++) throws.push(v); });
+  if (preThrow && throws.includes(preThrow)) J.picked.push(throws.indexOf(preThrow));
+  J.throws = throws; J.legal = new Map(moves.map(m => [E.comboKey(m.combo), m]));
+  $('jInfo').textContent = E.joduSources(p).get(from) === 'form' ? 'These two coins will join and move together from now on.' : 'Both coins move together. Use any throws whose total is even — the jodu moves half.';
+  const q = $('jQuick'); q.innerHTML = '';
+  moves.filter(m => m.combo.length <= 2 && (!preThrow || m.combo.includes(preThrow))).sort((a, b) => a.to - b.to || a.combo.length - b.combo.length).slice(0, 10).forEach(m => {
+    const b = document.createElement('button'); b.textContent = `${m.combo.join(' + ')} → ${m.to - from} step${m.to - from > 1 ? 's' : ''}`;
+    b.onclick = () => goJodu(m.combo); q.appendChild(b); });
+  if (!q.children.length) q.innerHTML = '<span style="font-size:13px">No one- or two-throw moves — combine below.</span>';
+  drawJThrows(); $('jcard').classList.add('show');
+}
+function drawJThrows() {
+  const box = $('jThrows'); box.innerHTML = '';
+  J.throws.forEach((v, i) => { const b = document.createElement('button'); b.textContent = v; b.className = J.picked.includes(i) ? 'on' : '';
+    b.onclick = () => { const k = J.picked.indexOf(i); if (k >= 0) J.picked.splice(k, 1); else J.picked.push(i); drawJThrows(); }; box.appendChild(b); });
+  const combo = J.picked.map(i => J.throws[i]), sum = combo.reduce((a, b) => a + b, 0);
+  const m = J.legal.get(E.comboKey(combo));
+  $('jSum').textContent = !combo.length ? 'Tap throws to combine' : `${combo.join(' + ')} = ${sum}` + (sum % 2 ? ' — total must be even' : m ? ` → jodu moves ${sum / 2}` : ' → not allowed from here');
+  $('jGo').disabled = !m;
+}
+function goJodu(combo) {
+  $('jcard').classList.remove('show');
+  const ev = E.doJodu(g, J.from, combo); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false;
+  if (ev) { animateMove(ev); save(); } else refresh();
+}
+$('jGo').onclick = () => goJodu(J.picked.map(i => J.throws[i]));
+$('jCancel').onclick = () => $('jcard').classList.remove('show');
+$('joduBtn').onclick = () => { if (ui.selFrom !== null) openJodu(ui.selFrom, null); };
 $('undoBtn').onclick = () => { if (E.undo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
 $('redoBtn').onclick = () => { if (E.redo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
 $('nextBtn').onclick = () => { if (E.next(g)) { ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; save(); refresh(); } };
@@ -843,7 +976,7 @@ $('startBtn').onclick = () => {
   ac(); $('setup').classList.remove('show'); $('rollVal').textContent = ''; save(); refresh();
 };
 $('resumeBtn').onclick = () => { try { g = JSON.parse(localStorage.getItem('dhayam_save')); } catch (e) { g = null; }
-  if (!g) return; if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
+  if (!g) return; E.migrate(g); if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
 
 window.addEventListener('resize', () => { resize(); buildDice(); });
 loadImages(() => { makeSprites(); resize(); buildDice(); openSetup();
