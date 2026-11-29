@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2a1209">
 <title>தாயம் · Dhayam</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" href="favicon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg1:#2a1209;--bg2:#4a1f0e;--gold:#e9b75a;--gold2:#ffd98a;--cream:#fbefd5;--ink:#3a1a08;--red:#8c1d10}
@@ -61,7 +61,12 @@ header{display:flex;align-items:center;gap:8px}
 .card p,.card li{font-size:14px;line-height:1.45}
 .seat{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:#fff8;margin:6px 0;border:2px solid transparent}
 .seat.on{border-color:#c98b2c;background:#fff}
-.seat img{width:34px;height:38px;object-fit:contain}
+.seat img{width:48px;height:54px;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
+.hero{display:block;margin:-4px auto 2px;width:min(62%,230px);height:auto;filter:drop-shadow(0 8px 10px #0007)}
+.coinrow{display:flex;justify-content:space-around;align-items:flex-end;margin:6px 0 4px}
+.coinrow figure{margin:0;text-align:center;font-size:12.5px;font-weight:700;color:#6b3a14}
+.coinrow img{display:block;height:92px;margin:0 auto 3px;filter:drop-shadow(0 5px 5px #0006)}
+.rollpic{float:right;width:96px;margin:0 0 6px 10px;filter:drop-shadow(0 4px 5px #0006)}
 .seat input[type=text]{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:1px solid #c9a46a;background:#fffdf6}
 .seat input[type=checkbox]{width:22px;height:22px;accent-color:#a8571a}
 .cbtn{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(#c78a2e,#8f5512);cursor:pointer}
@@ -132,6 +137,7 @@ header{position:relative}
 </div>
 
 <div class="overlay" id="setup"><div class="card">
+  <img class="hero" data-asset="dice_logo" alt="Brass dhayakattai">
   <h2>தாயம் · Dhayam</h2>
   <p style="text-align:center;margin:0 0 6px">Choose who is playing (2 to 4). Turns go clockwise: Gold → Blue → Red → Green.</p>
   <div id="seats"></div>
@@ -144,7 +150,8 @@ header{position:relative}
 </div></div>
 
 <div class="overlay" id="menu"><div class="card">
-  <h2>Menu</h2>
+  <img class="hero" data-asset="dice_logo" alt="Brass dhayakattai">
+  <h2>தாயம் · Dhayam</h2>
   <button class="cbtn alt" id="mBoard">🎨 Board</button>
   <button class="cbtn alt" id="mFull">⛶ Full screen: Off</button>
   <button class="cbtn alt" id="mAuto">🤖 Auto-move: On</button>
@@ -176,7 +183,12 @@ header{position:relative}
 
 <div class="overlay" id="rules"><div class="card">
   <h2>How to play</h2>
+  <div class="coinrow">
+    <figure><img data-asset="coin_gold" alt="">Gold</figure><figure><img data-asset="coin_blue" alt="">Blue</figure>
+    <figure><img data-asset="coin_red" alt="">Red</figure><figure><img data-asset="coin_green" alt="">Green</figure>
+  </div>
   <h3>Rolling</h3>
+  <img class="rollpic" data-asset="dice_logo" alt="">
   <ul><li>Two brass dhayakattai, each showing 0–3 dots. The throw is their total; two blanks = <b>12</b>.</li>
   <li><b>1, 5, 6, 12</b> → roll again. <b>2, 3, 4</b> → rolling ends. Every throw is saved in the tally.</li>
   <li>A player cannot move until their first <b>dhayam (1)</b>. In that round, every throw counts.</li></ul>
@@ -984,6 +996,7 @@ cv.addEventListener('contextrestored', () => repaint(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => repaint(true), 60); });
 window.addEventListener('pageshow', () => setTimeout(() => repaint(true), 60));
 window.addEventListener('focus', () => setTimeout(() => repaint(false), 60));
+document.querySelectorAll('img[data-asset]').forEach(im => { im.src = A[im.dataset.asset]; });
 recLabel();
 loadImages(() => { IMG.board = IMG['board_' + boardId]; boardLabel(); makeSprites(); resize(); buildDice(); openSetup();
   g = g || E.newGame([0,1,2,3].map(k => ({ seat: k, name: NAMES[COLORS[k]] }))); refresh(); });
