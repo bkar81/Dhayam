@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a1209">
+<title>தாயம் · Dhayam</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg1:#2a1209;--bg2:#4a1f0e;--gold:#e9b75a;--gold2:#ffd98a;--cream:#fbefd5;--ink:#3a1a08;--red:#8c1d10}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:radial-gradient(ellipse at top,#5a2812,var(--bg1) 70%);color:var(--cream);font-family:"Segoe UI",Roboto,"Noto Sans Tamil",system-ui,sans-serif;overscroll-behavior:none}
+button{font-family:inherit}
+#app{max-width:640px;margin:0 auto;padding:max(6px,env(safe-area-inset-top)) 8px 10px;display:flex;flex-direction:column;gap:8px;min-height:100%}
+header{display:flex;align-items:center;gap:8px}
+#turnCoin{width:34px;height:34px;object-fit:contain;filter:drop-shadow(0 2px 3px #000a)}
+#turnBox{flex:1;min-width:0}
+#turnName{font-weight:800;font-size:17px;color:var(--gold2);letter-spacing:.3px}
+#msg{font-size:13.5px;line-height:1.25;color:#f3dfb8;min-height:34px}
+.iconbtn{background:#00000033;border:1px solid #e9b75a66;color:var(--gold2);border-radius:12px;width:40px;height:40px;font-size:19px;display:grid;place-items:center;cursor:pointer}
+#boardWrap{position:relative;width:100%;aspect-ratio:1/1;border-radius:10px;overflow:hidden;box-shadow:0 6px 22px #000c,0 0 0 2px #b8863b inset}
+#boardWrap.zoomed{overflow:auto;touch-action:pan-x pan-y}
+#board{display:block;width:100%;height:100%;touch-action:manipulation}
+#boardWrap.zoomed #board{width:190%;height:190%}
+#players{display:flex;gap:6px}
+.pchip{flex:1;display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:10px;background:#00000038;border:1px solid #ffffff1a;font-size:11.5px;min-width:0;opacity:.75}
+.pchip.on{opacity:1;border-color:var(--gold);box-shadow:0 0 10px #e9b75a66;background:#5a2a1266}
+.pchip img{width:20px;height:22px;object-fit:contain}
+.pchip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--gold2)}
+.pchip span{white-space:nowrap}
+#tray{position:relative;height:118px;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#7a3b1c,#3a160a 75%);box-shadow:inset 0 3px 14px #000c,0 0 0 2px #8f5d26;perspective:700px;overflow:hidden;cursor:pointer}
+#tray .hint{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#f5d9a3aa;pointer-events:none}
+.barWrap{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
+.bar{position:absolute;transform-style:preserve-3d}
+.face{position:absolute;left:0;top:0;background-size:100% 100%;backface-visibility:hidden;border-radius:4px}
+.shadow{position:absolute;border-radius:50%;background:radial-gradient(#000a,#0000 70%);transform:translate(-50%,-50%)}
+#rollVal{position:absolute;right:10px;top:8px;font-weight:900;font-size:26px;color:var(--gold2);text-shadow:0 2px 6px #000}
+#tally{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.tb{position:relative;border-radius:12px;border:2px solid #6b4a2a;background:#3b2414;color:#a98a66;padding:6px 0 4px;text-align:center;cursor:pointer;user-select:none}
+.tb .v{font-size:22px;font-weight:900;line-height:1}
+.tb .c{font-size:12.5px;font-weight:700;margin-top:2px}
+.tb.has{background:linear-gradient(#a0662a,#7a4618);border-color:#ffd27a;color:#fff}
+.tb.has .c{color:#ffe7b0}
+.tb.sel{box-shadow:0 0 0 3px #fff6,0 0 16px #ffd27a;transform:translateY(-2px)}
+.tb.dim{opacity:.45}
+#actions{display:grid;grid-template-columns:1fr 1fr 1.6fr 1.3fr;gap:6px}
+.btn{border:0;border-radius:14px;padding:12px 6px;font-size:15px;font-weight:800;cursor:pointer;color:#fff;background:#5b3a22;box-shadow:0 3px 0 #2a170b}
+.btn:disabled{opacity:.38;cursor:default}
+.btn.roll{background:linear-gradient(#c78a2e,#8f5512);font-size:17px}
+.btn.next{background:linear-gradient(#2f7a3a,#1d5226)}
+.btn.all6{background:linear-gradient(#8b2fa0,#5c1a6e);grid-column:1/-1;display:none}
+.btn.all6.show{display:block}
+.overlay{position:fixed;inset:0;background:#000b;display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.overlay.show{display:flex}
+.card{background:linear-gradient(#fbf0d8,#f1dfb8);color:var(--ink);border-radius:22px;padding:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto;box-shadow:0 10px 40px #000;border:3px solid #b98a3e}
+.card h2{margin:0 0 6px;font-size:24px;color:#7a2a0c;text-align:center}
+.card h3{margin:14px 0 4px;color:#7a2a0c}
+.card p,.card li{font-size:14px;line-height:1.45}
+.seat{display:flex;align-items:center;gap:8px;padding:8px;border-radius:14px;background:#fff8;margin:6px 0;border:2px solid transparent}
+.seat.on{border-color:#c98b2c;background:#fff}
+.seat img{width:34px;height:38px;object-fit:contain}
+.seat input[type=text]{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:1px solid #c9a46a;background:#fffdf6}
+.seat input[type=checkbox]{width:22px;height:22px;accent-color:#a8571a}
+.cbtn{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(#c78a2e,#8f5512);cursor:pointer}
+.cbtn.alt{background:#7b5a3b}
+.zgrid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.zrow{display:flex;align-items:center;gap:8px;background:#fff8;border-radius:14px;padding:6px 10px}
+.zrow b{width:92px;font-size:14px}
+.zrow img{height:64px;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
+.zrow.mine{outline:3px solid #e2a63a;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d0d06ee;color:#ffe4ad;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;display:none;z-index:60;border:1px solid #e9b75a77}
+.win h1{font-size:30px;text-align:center;margin:6px 0;color:#8a2a0c}
+.rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:6px 10px;border-radius:12px;background:#fff8;margin:5px 0}
+.rank img{width:30px;height:34px;object-fit:contain}
+@media (min-width:980px) and (min-aspect-ratio:4/3){
+  #app{max-width:1280px;display:grid;grid-template-columns:minmax(0,calc(100vh - 40px)) 420px;grid-template-rows:auto 1fr;column-gap:18px;align-items:start}
+  header{grid-column:1/-1}
+  #boardWrap{grid-row:2;max-height:calc(100vh - 80px)}
+  #side{grid-row:2;display:flex;flex-direction:column;gap:10px}
+  #tray{height:150px}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img id="turnCoin" alt="">
+    <div id="turnBox"><div id="turnName">தாயம்</div><div id="msg"></div></div>
+    <button class="iconbtn" id="zoomBtn" title="Zoom board">🔍</button>
+    <button class="iconbtn" id="soundBtn" title="Sound">🔊</button>
+    <button class="iconbtn" id="menuBtn" title="Menu">☰</button>
+  </header>
+  <div id="boardWrap"><canvas id="board"></canvas></div>
+  <div id="side">
+    <div id="players"></div>
+    <div id="tray"><div id="rollVal"></div><div class="hint" id="trayHint">Tap here to roll the dhayakattai</div></div>
+    <div id="tally"></div>
+    <div id="actions">
+      <button class="btn all6" id="all6Btn">Bring all 6 coins out (uses 1 + 5)</button>
+      <button class="btn" id="undoBtn">↶ Undo</button>
+      <button class="btn" id="redoBtn">Redo ↷</button>
+      <button class="btn roll" id="rollBtn">Roll</button>
+      <button class="btn next" id="nextBtn">Next ➜</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="setup"><div class="card">
+  <h2>தாயம் · Dhayam</h2>
+  <p style="text-align:center;margin:0 0 6px">Choose who is playing (2 to 4). Turns go clockwise: Gold → Blue → Red → Green.</p>
+  <div id="seats"></div>
+  <button class="cbtn" id="startBtn">Start new game</button>
+  <button class="cbtn alt" id="resumeBtn" style="display:none">Continue saved game</button>
+  <button class="cbtn alt" id="rulesBtn2">How to play</button>
+</div></div>
+
+<div class="overlay" id="menu"><div class="card">
+  <h2>Menu</h2>
+  <button class="cbtn alt" id="mRules">How to play</button>
+  <button class="cbtn alt" id="mNew">New game</button>
+  <button class="cbtn" id="mClose">Back to game</button>
+</div></div>
+
+<div class="overlay" id="zoom"><div class="card">
+  <h2 id="zTitle">Square</h2>
+  <div class="zgrid" id="zGrid"></div>
+  <button class="cbtn alt" id="zClose">Close</button>
+</div></div>
+
+<div class="overlay" id="rules"><div class="card">
+  <h2>How to play</h2>
+  <h3>Rolling</h3>
+  <ul><li>Two brass dhayakattai, each showing 0–3 dots. The throw is their total; two blanks = <b>12</b>.</li>
+  <li><b>1, 5, 6, 12</b> → roll again. <b>2, 3, 4</b> → rolling ends. Every throw is saved in the tally.</li>
+  <li>A player cannot move until their first <b>dhayam (1)</b>. In that round, every throw counts.</li></ul>
+  <h3>Moving</h3>
+  <ul><li>Tap a number, then a coin (or a coin, then a number). Undo / Redo freely until you roll again or tap Next.</li>
+  <li><b>Thoyardhu:</b> a 1 or 5 brings a coin out of the centre onto your coloured square. While any coin is in the centre, a <b>1 can only bring a coin out</b>.</li>
+  <li>If all 6 coins are inside and a 1 and a 5 come in the same turn, you may bring <b>all 6 out together</b>.</li>
+  <li>Your coin goes down your middle column, round the whole board, to point 3, then along points 4–9 beside your arm.</li>
+  <li>You cannot pass point 3 until you have struck at least one opponent coin.</li>
+  <li><b>Pazhukardhu:</b> finish a coin with an exact count (from point 9 only a 1). Finish all 6 to win.</li></ul>
+  <h3>Striking</h3>
+  <ul><li>Land on an opponent on a plain square → it goes back to its centre, and you get <b>one extra roll per coin struck</b>.</li>
+  <li>All crossed squares are safe and can be shared by anyone.</li>
+  <li>You can undo a strike until you roll its extra chance. If the extra roll leaves throws you cannot use, the strike is reverted automatically.</li></ul>
+  <h3>Using every throw</h3>
+  <ul><li>All throws must be used. If there is no order that uses every throw, they are all cancelled. Next is enabled only when the tally is empty.</li></ul>
+  <button class="cbtn" id="rClose">Got it</button>
+</div></div>
+
+<div class="overlay" id="winO"><div class="card win">
+  <h1>🏆 வெற்றி!</h1>
+  <div id="ranks"></div>
+  <button class="cbtn" id="wNew">Play again</button>
+</div></div>
+<div id="toast"></div>
+
+<script>
+/*ASSETS*/
+</script>
+<script>
+/*ENGINE*/
+</script>
+<script>
+(() => {
+'use strict';
+const E = Engine, A = window.ASSETS;
+const COLORS = E.COLORS;
+const NAMES = {gold:'Gold', blue:'Blue', red:'Red', green:'Green'};
+const BW = 1254;
+const X = [50,140,228,316,403,483,577,673,769,848,935,1023,1112,1200];
+const Y = [50,144,234,324,413,494,583,673,764,847,935,1024,1109,1198];
+const S = 88;
+const $ = id => document.getElementById(id);
+let g = null;
+const ui = { selThrow: null, selFrom: null, rolling: false, anims: [], hits: [], cells: {}, sound: true };
+try { ui.sound = localStorage.getItem('dhayam_sound') !== '0'; } catch (e) {}
+
+// ---------------- geometry (same rules as the approved previews) ----------------
+function interp(arr, u) {
+  if (u <= 0) return arr[0] + u * (arr[1] - arr[0]);
+  if (u >= 13) return arr[13] + (u - 13) * (arr[13] - arr[12]);
+  const i = Math.floor(u), f = u - i; return arr[i] + f * (arr[i + 1] - arr[i]);
+}
+const px = (u, v) => [interp(X, u), interp(Y, v)];
+function rot(u, v, k) { for (let i = 0; i < k; i++) { const t = u; u = 13 - v; v = t; } return [u, v]; }
+function rotvec(dx, dy, k) { for (let i = 0; i < k; i++) { const t = dx; dx = -dy; dy = t; } return [dx, dy]; }
+const cellCenter = (c, r) => px(c + .5, r + .5);
+const BASE0 = [[-.55,1.15],[0,1.15],[.55,1.15],[-.28,.8],[.28,.8],[0,.47]];
+const FIN0 = [0,1,2,3,4,5].map(i => [9.35 + .5 * i, 12.55]);
+const ARR = {1:[[[0,0]],.80], 2:[[[-.21,0],[.21,0]],.66], 3:[[[0,-.15],[-.22,.12],[.22,.12]],.56],
+  4:[[[-.2,-.14],[.2,-.14],[-.2,.14],[.2,.14]],.54], 5:[[[-.19,-.14],[.19,-.14],[-.28,.15],[0,.15],[.28,.15]],.50],
+  6:[[[-.28,-.14],[0,-.14],[.28,-.14],[-.28,.15],[0,.15],[.28,.15]],.50]};
+const GROUP = {1:[[0,0]],2:[[-.22,0],[.22,0]],3:[[0,-.17],[-.25,.14],[.25,.14]],4:[[-.22,-.15],[.22,-.15],[-.22,.14],[.22,.14]]};
+function homeXY(k, i, j, h) {
+  const off = .32 * S + j * .40 * S;
+  if (k === 0) { if (i === 4) return [X[9] + 12 + j * .40 * S, 878 - .45 * h]; if (i === 5) return [X[9] + 29 + j * .40 * S, 820 - .45 * h]; return [X[8] + off, Y[13 - i] - .45 * h]; }
+  if (k === 2) { if (i === 5) return [X[4] - off, Y[4] + .50 * S - .45 * h]; return [X[5] - off, Y[i] - .45 * h]; }
+  if (k === 3) { if (i === 5) return [(X[8] + X[9]) / 2, Y[4] - .45 * h - j * .40 * S]; const xv = X[13 - i] + (i === 4 ? .25 * S : 0); return [xv, Y[5] - .45 * h - j * .40 * S]; }
+  if (i === 5) return [(X[4] + X[5]) / 2, Y[9] + .32 * S + j * .40 * S];
+  const xv = X[i] - (i === 4 ? .25 * S : 0); return [xv, Y[8] + .32 * S + j * .40 * S];
+}
+function baseXY(k, j) { const [du, dv] = rotvec(BASE0[j][0], BASE0[j][1], k); return px(6.5 + du, 6.5 + dv); }
+function finXY(k, j) { const [u, v] = rot(FIN0[j][0], FIN0[j][1], k); return px(u, v); }
+function stepXY(k, step) {               // single-coin position used for move animations
+  if (step < 0) return baseXY(k, 0);
+  if (step <= E.LAST_LOOP) { const [c, r] = E.CELL[k][step]; return cellCenter(c, r); }
+  if (step < E.DONE) return homeXY(k, step - 52, 0, .62 * S);
+  return finXY(k, 0);
+}
+
+// ---------------- layout of all coins for drawing + tapping ----------------
+function layout(skip) {   // skip: [{seat, step, n}] coins hidden (being animated)
+  const items = [], badges = [], hits = [], cells = {};
+  const hidden = {}; (skip || []).forEach(s => { const key = s.seat + ':' + s.step; hidden[key] = (hidden[key] || 0) + (s.n || 1); });
+  const take = (seat, step) => { const key = seat + ':' + step; if (hidden[key] > 0) { hidden[key]--; return false; } return true; };
+  const homes = {};
+  g.players.forEach(p => {
+    const k = p.seat; let bi = 0, fi = 0;
+    const bases = p.coins.filter(c => c === E.BASE).length;
+    p.coins.forEach(c => {
+      if (!take(k, c)) { if (c === E.BASE) bi++; if (c === E.DONE) fi++; return; }
+      if (c === E.BASE) { const [x, y] = baseXY(k, bi++); items.push({ seat: k, step: c, x, y, h: .50 * S }); hits.push({ seat: k, step: c, x, y, r: .32 * S }); }
+      else if (c === E.DONE) { const [x, y] = finXY(k, fi++); items.push({ seat: k, step: c, x, y, h: .50 * S }); }
+      else if (c <= E.LAST_LOOP) { const key = E.cellKey(k, c); (cells[key] = cells[key] || []).push({ seat: k, step: c }); }
+      else { const hk = k + ':' + (c - 52); homes[hk] = (homes[hk] || 0) + 1; }
+    });
+  });
+  for (const key in cells) {
+    const list = cells[key].sort((a, b) => a.seat - b.seat);
+    const [c, r] = key.split(',').map(Number); const [cx, cy] = cellCenter(c, r);
+    if (list.length <= 6) {
+      const [pts, hh] = ARR[list.length];
+      list.forEach((o, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: o.seat, step: o.step, x, y, h: hh * S }); });
+    } else {
+      const groups = []; [0,1,2,3].forEach(s => { const n = list.filter(o => o.seat === s).length; if (n) groups.push({ seat: s, n, step: list.find(o => o.seat === s).step }); });
+      const pts = GROUP[groups.length], hh = (groups.length <= 2 ? .64 : .60) * S;
+      groups.forEach((gr, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: gr.seat, step: gr.step, x, y, h: hh }); badges.push({ x: x + hh * .30, y: y + hh * .28, n: gr.n }); });
+    }
+    list.forEach(o => hits.push({ seat: o.seat, step: o.step, x: cx, y: cy, r: .5 * S, cell: key, count: list.length }));
+  }
+  for (const hk in homes) {
+    const [k, i] = hk.split(':').map(Number), n = homes[hk], hh = (n === 1 ? .62 : .56) * S;
+    for (let j = 0; j < n; j++) { const [x, y] = homeXY(k, i, j, hh); items.push({ seat: k, step: 52 + i, x, y, h: hh }); hits.push({ seat: k, step: 52 + i, x, y, r: .36 * S }); }
+  }
+  return { items, badges, hits, cells };
+}
+
+// ---------------- images & coin sprites ----------------
+const IMG = {}; let loaded = 0;
+function loadImages(done) {
+  const names = ['board','coin_gold','coin_blue','coin_red','coin_green'];
+  names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) done(); }; im.src = A[n]; IMG[n] = im; });
+}
+const SPRITE = {};
+function makeSprites() {
+  COLORS.forEach(c => {
+    const im = IMG['coin_' + c], pad = 6, w = im.width, h = im.height;
+    const sil = document.createElement('canvas'); sil.width = w; sil.height = h;
+    const sx = sil.getContext('2d'); sx.drawImage(im, 0, 0); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = '#3a1604'; sx.fillRect(0, 0, w, h);
+    const cv = document.createElement('canvas'); cv.width = w + 2 * pad; cv.height = h + 2 * pad;
+    const x = cv.getContext('2d');
+    for (let a = 0; a < 16; a++) { const t = a / 16 * Math.PI * 2; x.drawImage(sil, pad + Math.cos(t) * 3.2, pad + Math.sin(t) * 3.2); }
+    x.drawImage(im, pad, pad);
+    SPRITE[c] = { cv, w: cv.width, h: cv.height, ih: h };
+  });
+}
+
+// ---------------- drawing ----------------
+const cv = $('board'), ctx = cv.getContext('2d');
+let scale = 1;
+function resize() {
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); scale = cv.width / BW; draw();
+}
+function drawCoin(seat, x, y, h, opt = {}) {
+  const sp = SPRITE[COLORS[seat]]; const hh = h * sp.h / sp.ih, w = hh * sp.w / sp.h;
+  const by = y + h * .45;
+  ctx.save(); ctx.translate(x, by); ctx.scale(1, .26);
+  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, w * .62); gr.addColorStop(0, 'rgba(40,18,0,.55)'); gr.addColorStop(1, 'rgba(40,18,0,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, w * .62, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (opt.glow) {
+    const pulse = .6 + .4 * Math.sin(performance.now() / 180);
+    ctx.save(); ctx.translate(x, by); ctx.scale(1, .32); ctx.strokeStyle = `rgba(255,236,120,${.65 + .35 * pulse})`; ctx.lineWidth = 10;
+    ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(0, 0, w * .66, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  }
+  ctx.drawImage(sp.cv, x - w / 2, y - hh / 2, w, hh);
+  if (opt.ripe) { ctx.font = `${Math.round(h * .30)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥭', x + w * .36, y - h * .30); }
+}
+function draw() {
+  if (!g || !IMG.board.complete) return;
+  ctx.setTransform(scale, 0, 0, scale, 0, 0);
+  ctx.drawImage(IMG.board, 0, 0, BW, BW);
+  const skip = ui.anims.flatMap(a => a.hide);
+  const L = layout(skip); ui.hits = L.hits; ui.cells = L.cells;
+  const p = E.cur(g); const movable = movableSteps();
+  // highlight selected coin's square
+  if (ui.selFrom !== null) {
+    const it = L.items.find(i => i.seat === p.seat && i.step === ui.selFrom);
+    if (it) { ctx.save(); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 5; ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(it.x, it.y, it.h * .62, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
+  }
+  L.items.sort((a, b) => a.y - b.y).forEach(i => drawCoin(i.seat, i.x, i.y, i.h, {
+    glow: i.seat === p.seat && movable.has(i.step) && !g.over,
+    ripe: i.step >= 39 && i.step < E.DONE }));
+  L.badges.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, Math.PI * 2); ctx.fillStyle = '#7a140a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd778'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.n, b.x, b.y + 1); });
+  // animating coins on top
+  const now = performance.now();
+  ui.anims.forEach(a => { const [x, y, h] = a.pos(now); drawCoin(a.seat, x, y, h); });
+}
+let rafOn = false;
+function loop() {
+  const now = performance.now();
+  const fin = ui.anims.filter(a => now >= a.t0 + a.dur);
+  if (fin.length) { ui.anims = ui.anims.filter(a => !fin.includes(a)); fin.forEach(a => a.done && a.done()); }
+  draw();
+  if (ui.anims.length || movableSteps().size) requestAnimationFrame(loop); else rafOn = false;
+}
+function kick() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
+
+function movableSteps() {
+  const set = new Set(); if (!g || g.phase !== 'move' || ui.rolling) return set;
+  const p = E.cur(g);
+  const ts = ui.selThrow ? [ui.selThrow] : (ui.selFrom !== null ? [] : []);
+  ts.forEach(t => E.legalMovesFor(p, t, g.forbidden).forEach(m => set.add(m.from)));
+  return set;
+}
+
+// ---------------- sound (synthesised brass) ----------------
+let AC = null;
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function clink(t0, amp = 1, base = 2100) {
+  const a = ac(); if (!a || !ui.sound) return;
+  const out = a.createGain(); out.gain.value = .22 * amp; out.connect(a.destination);
+  const f0 = base * (0.85 + Math.random() * .3);
+  [1, 2.41, 3.98, 5.85, 8.2].forEach((r, i) => {
+    if (f0 * r > 16000) return;
+    const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.value = f0 * r * (1 + (Math.random() - .5) * .01);
+    const d = (0.55 - i * .08) * (0.6 + amp * .5);
+    gn.gain.setValueAtTime(0, t0); gn.gain.linearRampToValueAtTime(1 / (i + 1.2), t0 + .002); gn.gain.exponentialRampToValueAtTime(.0008, t0 + d);
+    o.connect(gn); gn.connect(out); o.start(t0); o.stop(t0 + d + .05);
+  });
+  const n = a.createBufferSource(), buf = a.createBuffer(1, a.sampleRate * .03, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length) ** 3;
+  n.buffer = buf; const bp = a.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 3800; bp.Q.value = .8;
+  const ng = a.createGain(); ng.gain.value = .5 * amp; n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t0);
+}
+function thud(t0, amp = 1) {
+  const a = ac(); if (!a || !ui.sound) return;
+  const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(60, t0 + .12);
+  gn.gain.setValueAtTime(.35 * amp, t0); gn.gain.exponentialRampToValueAtTime(.001, t0 + .16); o.connect(gn); gn.connect(a.destination); o.start(t0); o.stop(t0 + .2);
+}
+function sDiceRoll(times) { const a = ac(); if (!a) return; const t = a.currentTime; times.forEach(([dt, amp]) => { clink(t + dt, amp, 1900 + Math.random() * 700); thud(t + dt, amp * .7); }); }
+function sTap() { const a = ac(); if (!a || !ui.sound) return; thud(a.currentTime, .5); clink(a.currentTime, .12, 1200); }
+function sStrike() { const a = ac(); if (!a || !ui.sound) return; const t = a.currentTime; clink(t, 1.3, 1500); clink(t + .05, 1, 2600); thud(t, 1.2); }
+function sWin() { const a = ac(); if (!a || !ui.sound) return; const t = a.currentTime; [0, .35, .7].forEach((d, i) => clink(t + d, 1.2, [880, 1110, 1320][i])); }
+
+// ---------------- 3D dhayakattai ----------------
+const tray = $('tray'); const bars = [];
+function buildDice() {
+  const W = tray.clientWidth, Hh = tray.clientHeight;
+  const L = Math.min(W * .36, 190), T = Math.round(L / 3);
+  bars.length = 0; tray.querySelectorAll('.barWrap,.shadow').forEach(e => e.remove());
+  for (let b = 0; b < 2; b++) {
+    const sh = document.createElement('div'); sh.className = 'shadow'; sh.style.width = L * 1.05 + 'px'; sh.style.height = T * 1.1 + 'px'; tray.appendChild(sh);
+    const wrap = document.createElement('div'); wrap.className = 'barWrap';
+    const bar = document.createElement('div'); bar.className = 'bar'; bar.style.width = L + 'px'; bar.style.height = T + 'px'; bar.style.left = -L / 2 + 'px'; bar.style.top = -T / 2 + 'px';
+    for (let i = 0; i < 4; i++) { const f = document.createElement('div'); f.className = 'face'; f.style.width = L + 'px'; f.style.height = T + 'px';
+      f.style.backgroundImage = `url(${A['face' + i]})`; f.style.transform = `rotateX(${i * 90}deg) translateZ(${T / 2}px)`; bar.appendChild(f); }
+    [-1, 1].forEach(sd => { const f = document.createElement('div'); f.className = 'face'; f.style.width = T + 'px'; f.style.height = T + 'px'; f.style.left = (L - T) / 2 + 'px';
+      f.style.backgroundImage = `url(${A.faceend})`; f.style.transform = `rotateY(${sd * 90}deg) translateZ(${L / 2}px)`; bar.appendChild(f); });
+    wrap.appendChild(bar); tray.appendChild(wrap);
+    const rest = { x: (b ? 1 : -1) * W * .20, y: (b ? 1 : -1) * Hh * .06, z: b ? 6 : -8 };
+    bars.push({ wrap, bar, sh, L, T, rest, face: b ? 2 : 1 });
+    place(bars[b], rest.x, rest.y, rest.z, -bars[b].face * 90, 1);
+  }
+}
+function place(B, x, y, z, rx, sc) {
+  B.wrap.style.transform = `translate(${x}px,${y}px) rotateZ(${z}deg) scale(${sc})`;
+  B.bar.style.transform = `rotateX(${rx}deg)`;
+  B.sh.style.left = `calc(50% + ${x + 4}px)`; B.sh.style.top = `calc(50% + ${y + B.T * .35}px)`;
+}
+function animateDice(a, b, done) {
+  const W = tray.clientWidth, Hh = tray.clientHeight, dur = 1250;
+  const vals = [a, b]; const hits = [];
+  bars.forEach((B, i) => {
+    const sgn = i ? 1 : -1;
+    const fx = sgn * W * (.13 + Math.random() * .12), fy = (Math.random() - .5) * Hh * .35, fz = (Math.random() - .5) * 40;
+    const sx = -sgn * W * .55 + (Math.random() - .5) * 40, sy = (Math.random() - .5) * Hh, sz = (Math.random() - .5) * 220;
+    const spins = 3 + Math.floor(Math.random() * 3);
+    const rxF = -vals[i] * 90 - 360 * spins, rx0 = rxF + 360 * spins + (Math.random() * 180);
+    const kfW = [
+      { transform: `translate(${sx}px,${sy}px) rotateZ(${sz}deg) scale(1.55)`, offset: 0 },
+      { transform: `translate(${(sx + fx) / 2}px,${sy * .4 + fy * .6}px) rotateZ(${sz * .5 + fz * .5}deg) scale(1.0)`, offset: .34 },
+      { transform: `translate(${fx * .85}px,${fy * .9}px) rotateZ(${fz * .8}deg) scale(1.18)`, offset: .52 },
+      { transform: `translate(${fx * .97}px,${fy}px) rotateZ(${fz}deg) scale(1.0)`, offset: .70 },
+      { transform: `translate(${fx}px,${fy}px) rotateZ(${fz}deg) scale(1.05)`, offset: .82 },
+      { transform: `translate(${fx}px,${fy}px) rotateZ(${fz}deg) scale(1)`, offset: 1 }];
+    const kfB = [{ transform: `rotateX(${rx0}deg) rotateY(${(Math.random() - .5) * 60}deg)` }, { transform: `rotateX(${rxF + 25}deg) rotateY(0deg)`, offset: .78 }, { transform: `rotateX(${rxF}deg) rotateY(0deg)` }];
+    B.wrap.animate(kfW, { duration: dur, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' });
+    B.bar.animate(kfB, { duration: dur, easing: 'cubic-bezier(.15,.65,.25,1)', fill: 'forwards' });
+    B.sh.animate([{ opacity: .15, transform: 'translate(-50%,-50%) scale(1.6)' }, { opacity: .9, transform: 'translate(-50%,-50%) scale(1)', offset: .34 }, { opacity: .5, offset: .52 }, { opacity: .9 }], { duration: dur, fill: 'forwards' });
+    B.sh.style.left = `calc(50% + ${fx + 4}px)`; B.sh.style.top = `calc(50% + ${fy + B.T * .35}px)`;
+    B.final = { fx, fy, fz, rxF }; B.face = vals[i];
+  });
+  sDiceRoll([[.42, 1], [.47, .7], [.66, .55], [.86, .32], [1.0, .16], [1.08, .08]]);
+  setTimeout(() => { bars.forEach(B => { B.wrap.getAnimations().forEach(x => x.cancel()); B.bar.getAnimations().forEach(x => x.cancel()); B.sh.getAnimations().forEach(x => x.cancel());
+    place(B, B.final.fx, B.final.fy, B.final.fz, B.final.rxF, 1); }); done(); }, dur + 30);
+}
+
+// ---------------- UI wiring ----------------
+const tallyEl = $('tally');
+E.THROWS.forEach(t => { const b = document.createElement('div'); b.className = 'tb'; b.dataset.t = t; b.innerHTML = `<div class="v">${t}</div><div class="c">×0</div>`; tallyEl.appendChild(b);
+  b.addEventListener('click', () => onThrow(t)); });
+
+function toast(t, ms = 2600) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', ms); }
+function save() { try { localStorage.setItem('dhayam_save', JSON.stringify(g)); } catch (e) {} }
+
+function refresh() {
+  if (!g) return;
+  const p = E.cur(g);
+  $('turnCoin').src = A['coin_' + p.color];
+  $('turnName').textContent = `${p.name}'s turn`;
+  $('msg').textContent = g.msg;
+  const legalFrom = ui.selFrom !== null ? new Set(E.THROWS.filter(t => g.tally[t] && E.legalMovesFor(p, t, g.forbidden).some(m => m.from === ui.selFrom))) : null;
+  tallyEl.querySelectorAll('.tb').forEach(b => { const t = +b.dataset.t, n = g.tally[t];
+    b.querySelector('.c').textContent = '×' + n; b.classList.toggle('has', n > 0); b.classList.toggle('sel', ui.selThrow === t);
+    b.classList.toggle('dim', !!legalFrom && n > 0 && !legalFrom.has(t)); });
+  const busy = ui.rolling || ui.anims.length > 0;
+  $('rollBtn').disabled = busy || !(E.canRoll(g) || g.phase === 'rolling');
+  $('rollBtn').textContent = g.phase === 'rolling' ? 'Roll again' : (g.phase === 'move' && g.bonus > 0 ? `Extra roll (${g.bonus})` : 'Roll');
+  $('nextBtn').disabled = busy || !E.canNext(g);
+  $('undoBtn').disabled = busy || !g.history.length;
+  $('redoBtn').disabled = busy || !g.redo.length;
+  $('all6Btn').classList.toggle('show', g.phase === 'move' && E.canAll6(p, g.tally) && !busy);
+  $('trayHint').textContent = (E.canRoll(g) || g.phase === 'rolling') && !busy ? (g.phase === 'rolling' ? 'Roll again — tap here' : 'Tap here to roll the dhayakattai') : '';
+  const pl = $('players'); pl.innerHTML = '';
+  g.players.forEach((q, i) => { const d = document.createElement('div'); d.className = 'pchip' + (i === g.turn ? ' on' : '');
+    const fin = q.coins.filter(c => c === E.DONE).length;
+    d.innerHTML = `<img src="${A['coin_' + q.color]}"><div style="min-width:0"><b>${esc(q.name)}</b><span>${q.rank ? '🏆 ' + q.rank : (q.opened ? '' : '⏳ ') + (q.struck ? '⚔️ ' : '') + fin + '/6'}</span></div>`;
+    pl.appendChild(d); });
+  draw(); kick();
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function doRoll() {
+  if (ui.rolling || ui.anims.length) return;
+  if (!(E.canRoll(g) || g.phase === 'rolling')) return;
+  ui.rolling = true; ui.selThrow = null; ui.selFrom = null; $('rollVal').textContent = ''; refresh();
+  const r = E.rollValue();
+  animateDice(r.a, r.b, () => {
+    const p0 = E.cur(g).name; const ev = E.applyRoll(g, r);
+    ui.rolling = false; $('rollVal').textContent = r.v;
+    if (ev.includes('opened')) toast(`தாயம்! ${p0} is open — all throws in this round count`);
+    if (ev.includes('strikeReverted')) toast(g.msg, 5000);
+    else if (ev.includes('cancelled')) toast(g.msg, 4200);
+    else if (ev.includes('wasted')) toast(g.msg, 3000);
+    save(); refresh();
+  });
+}
+$('rollBtn').onclick = doRoll; tray.addEventListener('click', doRoll);
+
+function explain(p, from, t) {
+  const inBase = p.coins.includes(E.BASE);
+  if (g.forbidden.includes(`${from}:${t}`)) return 'That strike was reverted — choose a different move';
+  if (from === E.BASE) return 'Only a 1 or a 5 can bring a coin out of the centre';
+  if (t === 1 && inBase) return 'Dhayam must first bring a coin out of the centre (thoyardhu)';
+  if (from + t > E.DONE) return 'Too far — a coin must finish with an exact count';
+  if (!p.struck && from + t > E.LAST_LOOP) return 'Strike at least one opponent coin before going past point 3';
+  return 'That move is not allowed';
+}
+function tryMove(from, t) {
+  const p = E.cur(g);
+  if (!E.legalMovesFor(p, t, g.forbidden).some(m => m.from === from)) { toast(explain(p, from, t)); return; }
+  const seat = p.seat; const ev = E.doMove(g, from, t); ui.selThrow = null; ui.selFrom = null;
+  if (!ev) return;
+  animateMove(ev); save();
+}
+function animateMove(ev) {
+  const seat = ev.seat, pts = [];
+  if (ev.from === E.BASE) { pts.push(baseXY(seat, 0), stepXY(seat, 0)); }
+  else for (let s = ev.from; s <= ev.to; s++) pts.push(stepXY(seat, s));
+  const per = ev.from === E.BASE ? 260 : 120, dur = per * (pts.length - 1), t0 = performance.now();
+  let lastIdx = 0;
+  const a = { seat, t0, dur, hide: [{ seat, step: ev.to }], pos(now) {
+    const u = Math.min(1, (now - t0) / dur) * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(u)), f = u - i;
+    if (i > lastIdx) { lastIdx = i; sTap(); }
+    const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
+    return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * S * .28, .70 * S]; },
+    done() { sTap();
+      if (ev.struck.length) { sStrike(); toast(`வெட்டு! Struck ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} — extra roll`); ev.struck.forEach((s, n) => flyHome(s, n)); }
+      if (ev.finished) toast('பழுத்தாச்சு! A coin is home');
+      if (ev.won) { sWin(); if (g.over) setTimeout(showWin, 900); }
+      refresh(); } };
+  ui.anims.push(a); refresh();
+}
+function flyHome(s, n) {
+  const from = stepXY(s.seat, s.from), to = baseXY(s.seat, 0), t0 = performance.now() + n * 120, dur = 520;
+  ui.anims.push({ seat: s.seat, t0, dur: dur + n * 120, hide: [{ seat: s.seat, step: E.BASE }], pos(now) {
+    const f = Math.max(0, Math.min(1, (now - t0) / dur)); const e = f * f * (3 - 2 * f);
+    return [from[0] + (to[0] - from[0]) * e, from[1] + (to[1] - from[1]) * e - Math.sin(f * Math.PI) * S * 1.2, .66 * S]; }, done() { refresh(); } });
+  kick();
+}
+function onThrow(t) {
+  if (!g || g.phase !== 'move' || ui.rolling || ui.anims.length) return;
+  if (!g.tally[t]) return;
+  if (ui.selFrom !== null) { tryMove(ui.selFrom, t); return; }
+  ui.selThrow = ui.selThrow === t ? null : t;
+  if (ui.selThrow && movableSteps().size === 0) toast(explainNone(t));
+  refresh();
+}
+function explainNone(t) {
+  const p = E.cur(g);
+  if (t === 1 && p.coins.includes(E.BASE)) return 'No coin can use this 1 right now';
+  return `No coin can move ${t} right now`;
+}
+function canvasPoint(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * BW, (e.clientY - r.top) / r.height * BW]; }
+cv.addEventListener('click', e => {
+  if (!g || g.over || ui.rolling || ui.anims.length) return;
+  const [x, y] = canvasPoint(e); const p = E.cur(g);
+  // crowded square -> close-up
+  const crowdHit = ui.hits.find(h => h.cell && Math.abs(h.x - x) < S / 2 && Math.abs(h.y - y) < S / 2 && h.count >= 5);
+  if (crowdHit) { openZoom(crowdHit.cell); return; }
+  let best = null, bd = 1e9;
+  ui.hits.forEach(h => { if (h.seat !== p.seat) return; const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * 1.35 && d < bd) { bd = d; best = h; } });
+  if (!best) { if (ui.selFrom !== null || ui.selThrow) { ui.selFrom = null; ui.selThrow = null; refresh(); } return; }
+  onCoin(best.step);
+});
+function onCoin(step) {
+  if (g.phase !== 'move') { if (g.phase === 'roll' || g.phase === 'rolling') toast('Roll first'); return; }
+  if (ui.selThrow) { tryMove(step, ui.selThrow); return; }
+  ui.selFrom = ui.selFrom === step ? null : step; refresh();
+}
+function openZoom(cellKey) {
+  const list = ui.cells[cellKey] || []; const p = E.cur(g);
+  const [c, r] = cellKey.split(',').map(Number); const safe = E.SAFE.has(cellKey);
+  $('zTitle').textContent = `${safe ? 'Safe square' : 'Square'} · ${list.length} coins`;
+  const grid = $('zGrid'); grid.innerHTML = '';
+  [0,1,2,3].forEach(s => { const n = list.filter(o => o.seat === s); if (!n.length) return;
+    const pl = g.players.find(q => q.seat === s); const row = document.createElement('div'); row.className = 'zrow' + (s === p.seat ? ' mine' : '');
+    row.innerHTML = `<b>${esc(pl.name)}${s === p.seat ? '<br><small>tap to select</small>' : ''}</b>` + n.map(() => `<img src="${A['coin_' + pl.color]}">`).join('');
+    if (s === p.seat) row.onclick = () => { $('zoom').classList.remove('show'); onCoin(n[0].step); };
+    grid.appendChild(row); });
+  $('zoom').classList.add('show');
+}
+$('zClose').onclick = () => $('zoom').classList.remove('show');
+$('undoBtn').onclick = () => { if (E.undo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
+$('redoBtn').onclick = () => { if (E.redo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
+$('nextBtn').onclick = () => { if (E.next(g)) { ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; save(); refresh(); } };
+$('all6Btn').onclick = () => { const ev = E.doAll6(g); if (ev) { sStrike(); toast('All 6 coins are out!'); save(); refresh(); } };
+$('zoomBtn').onclick = () => { const w = $('boardWrap'); w.classList.toggle('zoomed'); resize();
+  if (w.classList.contains('zoomed')) { const k = E.cur(g).seat; const [x, y] = baseXY(k, 1); w.scrollLeft = x / BW * w.scrollWidth - w.clientWidth / 2; w.scrollTop = y / BW * w.scrollHeight - w.clientHeight / 2; } };
+$('soundBtn').onclick = () => { ui.sound = !ui.sound; $('soundBtn').textContent = ui.sound ? '🔊' : '🔇'; try { localStorage.setItem('dhayam_sound', ui.sound ? '1' : '0'); } catch (e) {} };
+$('soundBtn').textContent = ui.sound ? '🔊' : '🔇';
+$('menuBtn').onclick = () => $('menu').classList.add('show');
+$('mClose').onclick = () => $('menu').classList.remove('show');
+$('mRules').onclick = () => { $('menu').classList.remove('show'); $('rules').classList.add('show'); };
+$('mNew').onclick = () => { $('menu').classList.remove('show'); openSetup(); };
+$('rulesBtn2').onclick = () => $('rules').classList.add('show');
+$('rClose').onclick = () => $('rules').classList.remove('show');
+$('wNew').onclick = () => { $('winO').classList.remove('show'); openSetup(); };
+
+function showWin() {
+  const r = $('ranks'); r.innerHTML = '';
+  g.ranks.forEach((seat, i) => { const q = g.players.find(p => p.seat === seat);
+    r.innerHTML += `<div class="rank"><span>${['🥇','🥈','🥉','4️⃣'][i]}</span><img src="${A['coin_' + q.color]}"> ${esc(q.name)}</div>`; });
+  $('winO').classList.add('show');
+}
+
+// ---------------- setup ----------------
+function openSetup() {
+  const seats = $('seats'); seats.innerHTML = '';
+  let saved = null; try { saved = JSON.parse(localStorage.getItem('dhayam_names') || 'null'); } catch (e) {}
+  COLORS.forEach((c, k) => { const d = document.createElement('label'); d.className = 'seat on';
+    d.innerHTML = `<input type="checkbox" checked data-k="${k}"><img src="${A['coin_' + c]}"><input type="text" maxlength="14" value="${esc(saved && saved[k] || NAMES[c])}" data-n="${k}">`;
+    d.querySelector('input[type=checkbox]').onchange = ev => d.classList.toggle('on', ev.target.checked);
+    seats.appendChild(d); });
+  let hasSave = false; try { const s = JSON.parse(localStorage.getItem('dhayam_save') || 'null'); hasSave = s && !s.over; } catch (e) {}
+  $('resumeBtn').style.display = hasSave ? 'block' : 'none';
+  $('setup').classList.add('show');
+}
+$('startBtn').onclick = () => {
+  const chosen = [...document.querySelectorAll('#seats input[type=checkbox]')].filter(c => c.checked).map(c => +c.dataset.k);
+  if (chosen.length < 2) { toast('Choose at least 2 players'); return; }
+  const names = COLORS.map((c, k) => (document.querySelector(`#seats input[data-n="${k}"]`).value.trim() || NAMES[c]));
+  try { localStorage.setItem('dhayam_names', JSON.stringify(names)); } catch (e) {}
+  g = E.newGame(chosen.map(k => ({ seat: k, name: names[k] })));
+  ac(); $('setup').classList.remove('show'); $('rollVal').textContent = ''; save(); refresh();
+};
+$('resumeBtn').onclick = () => { try { g = JSON.parse(localStorage.getItem('dhayam_save')); } catch (e) { g = null; }
+  if (!g) return; if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
+
+window.addEventListener('resize', () => { resize(); buildDice(); });
+loadImages(() => { makeSprites(); resize(); buildDice(); openSetup();
+  g = g || E.newGame([0,1,2,3].map(k => ({ seat: k, name: NAMES[COLORS[k]] }))); refresh(); });
+if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+window.__dhayam = { get g() { return g; }, set g(v) { g = v; refresh(); }, E, ui, refresh };
+})();
+</script>
+</body>
+</html>
