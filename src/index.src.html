@@ -80,7 +80,9 @@ header{display:flex;align-items:center;gap:8px}
 #recDot.on{display:inline-block}@keyframes blink{50%{opacity:.35}}
 header{position:relative}
 #shield{position:fixed;inset:0;z-index:40;display:none}#shield.on{display:block}
-#rbar{position:fixed;left:50%;top:max(3px,calc(env(safe-area-inset-top) - 40px));transform:translateX(-50%);z-index:45;display:none;gap:6px;align-items:center;height:36px;background:#1d0d06f0;border:1px solid #e9b75a88;border-radius:12px;padding:0 6px 0 12px;color:#ffe4ad;font-weight:700;font-size:13px;white-space:nowrap;box-shadow:0 3px 12px #000a}
+#rbar{position:fixed;left:max(8px,env(safe-area-inset-left));right:max(8px,env(safe-area-inset-right));top:max(3px,calc(env(safe-area-inset-top) - 40px));z-index:45;display:none;justify-content:space-between;align-items:center;height:36px;pointer-events:none;color:#ffe4ad;font-weight:700;font-size:13px;white-space:nowrap}
+#rInfo,.rbtns{pointer-events:auto;display:flex;align-items:center;gap:6px;height:36px;background:#1d0d06f0;border:1px solid #e9b75a88;border-radius:12px;box-shadow:0 3px 12px #000a}
+#rInfo{padding:0 12px}.rbtns{padding:0 4px}
 #rbar.on{display:flex}body.replaying #app{padding-top:max(44px,env(safe-area-inset-top))}
 #rbar button{border:0;border-radius:9px;padding:4px 10px;height:28px;font-weight:800;font-size:13px;background:#7b5a3b;color:#fff;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d0d06ee;color:#ffe4ad;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;display:none;z-index:60;border:1px solid #e9b75a77}
@@ -219,7 +221,7 @@ header{position:relative}
 <div id="toast"></div>
 <input type="file" id="fileIn" accept=".json,application/json,text/plain" style="display:none">
 <div id="shield"></div>
-<div id="rbar"><span id="rInfo">▶ Replay</span><button id="rPause">⏸</button><button id="rStop">⏹ Stop</button></div>
+<div id="rbar"><span id="rInfo">▶ Replay</span><span class="rbtns"><button id="rPause">⏸</button><button id="rStop">⏹ Stop</button></span></div>
 
 <script>
 /*ASSETS*/
