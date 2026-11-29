@@ -145,6 +145,7 @@ header{position:relative}
 
 <div class="overlay" id="menu"><div class="card">
   <h2>Menu</h2>
+  <button class="cbtn alt" id="mBoard">🎨 Board</button>
   <button class="cbtn alt" id="mFull">⛶ Full screen: Off</button>
   <button class="cbtn alt" id="mAuto">🤖 Auto-move: On</button>
   <p style="font-size:12.5px;margin:4px 2px 0;color:#6b4320">Auto-move: when only one coin can use the number you tap, it moves by itself. Turn off to always tap the coin yourself.</p>
@@ -219,6 +220,12 @@ header{position:relative}
   <p style="text-align:center;font-size:15px" id="askMsg"></p>
   <button class="cbtn" id="askOk">Continue</button>
   <button class="cbtn alt" id="askNo">Cancel</button>
+</div></div>
+
+<div class="overlay" id="boardO"><div class="card">
+  <h2>Choose board</h2>
+  <div id="boardList" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div>
+  <button class="cbtn alt" id="bClose">Close</button>
 </div></div>
 
 <div class="overlay" id="winO"><div class="card win">
@@ -333,10 +340,15 @@ function layout(skip) {   // skip: [{seat, step, jodu, n}] units hidden while an
 // ---------------- images & coin sprites ----------------
 const IMG = {}; let loaded = 0;
 function loadImages(done) {
-  const names = ['board','coin_gold','coin_blue','coin_red','coin_green'];
+  const names = ['board_silk','board_emperors','coin_gold','coin_blue','coin_red','coin_green'];
   names.forEach(n => { const im = new Image(); im.onload = () => { if (++loaded === names.length) done(); }; im.src = A[n]; IMG[n] = im; });
 }
 const SPRITE = {};
+const BOARDS = [{ id: 'silk', name: 'Cloth - Satin Silk' }, { id: 'emperors', name: 'Wooden - 4 Emperors' }];
+let boardId = 'silk'; try { boardId = localStorage.getItem('dhayam_board') || 'silk'; } catch (e) {}
+if (!BOARDS.some(b => b.id === boardId)) boardId = 'silk';
+function useBoard(id) { boardId = id; IMG.board = IMG['board_' + id]; try { localStorage.setItem('dhayam_board', id); } catch (e) {} boardLabel(); draw(); }
+function boardLabel() { const b = BOARDS.find(x => x.id === boardId); $('mBoard').textContent = '🎨 Board: ' + b.name; }
 function makeSprites() {
   COLORS.forEach(c => {
     const im = IMG['coin_' + c], pad = 6, w = im.width, h = im.height;
@@ -737,6 +749,16 @@ $('soundBtn').textContent = ui.sound ? '🔊' : '🔇';
 $('menuBtn').onclick = () => { fullLabel(); autoLabel(); recLabel(); $('menu').classList.add('show'); };
 function autoLabel() { $('mAuto').textContent = '🤖 Auto-move: ' + (ui.auto ? 'On' : 'Off'); }
 $('mAuto').onclick = () => { ui.auto = !ui.auto; try { localStorage.setItem('dhayam_auto', ui.auto ? '1' : '0'); } catch (e) {} autoLabel(); toast('Auto-move ' + (ui.auto ? 'on' : 'off')); };
+$('mBoard').onclick = () => {
+  const box = $('boardList'); box.innerHTML = '';
+  BOARDS.forEach(b => { const d = document.createElement('div');
+    d.style.cssText = 'display:flex;align-items:center;gap:12px;padding:8px;border-radius:14px;cursor:pointer;background:#fff8;border:3px solid ' + (b.id === boardId ? '#c98b2c' : 'transparent');
+    d.innerHTML = `<img src="${A['board_' + b.id]}" style="width:86px;height:86px;border-radius:8px;box-shadow:0 2px 6px #0005"><b style="font-size:16px">${b.name}</b>${b.id === boardId ? '<span style="margin-left:auto;font-size:20px">✔</span>' : ''}`;
+    d.onclick = () => { useBoard(b.id); $('boardO').classList.remove('show'); $('menu').classList.remove('show'); toast(b.name); };
+    box.appendChild(d); });
+  $('boardO').classList.add('show');
+};
+$('bClose').onclick = () => $('boardO').classList.remove('show');
 // ---------------- full screen + keep screen awake ----------------
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 const fsAvail = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
@@ -915,7 +937,7 @@ const shown = id => $(id).classList.contains('show');
 window.addEventListener('popstate', () => {
   backArmed = false;
   if (leaving) return;
-  const top = ['askO', 'jcard', 'zoom', 'rules', 'menu'].find(shown);
+  const top = ['askO', 'boardO', 'jcard', 'zoom', 'rules', 'menu'].find(shown);
   if (top === 'askO') { $('askNo').click(); armBack(); return; }
   if (shown('exitO')) { return; }                          // second back while asking: let the app close
   if (top) { $(top).classList.remove('show'); armBack(); return; }
@@ -963,7 +985,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('pageshow', () => setTimeout(() => repaint(true), 60));
 window.addEventListener('focus', () => setTimeout(() => repaint(false), 60));
 recLabel();
-loadImages(() => { makeSprites(); resize(); buildDice(); openSetup();
+loadImages(() => { IMG.board = IMG['board_' + boardId]; boardLabel(); makeSprites(); resize(); buildDice(); openSetup();
   g = g || E.newGame([0,1,2,3].map(k => ({ seat: k, name: NAMES[COLORS[k]] }))); refresh(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 window.__dhayam = { get g() { return g; }, set g(v) { g = v; refresh(); }, E, ui, refresh, SPRITE };
