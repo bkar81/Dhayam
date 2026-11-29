@@ -204,6 +204,12 @@ header{position:relative}
   <button class="cbtn alt" id="exLeave">Leave</button>
 </div></div>
 
+<div class="overlay" id="byeO" style="flex-direction:column;text-align:center;color:#ffe4ad">
+  <div style="font-size:48px">👋</div>
+  <div style="font-size:22px;font-weight:800;margin:8px 0">Game saved</div>
+  <div style="font-size:16px;line-height:1.5">Press your phone's <b>Back</b> button to close.<br>Tap anywhere to keep playing.</div>
+</div>
+
 <div class="overlay" id="winO"><div class="card win">
   <h1>🏆 வெற்றி!</h1>
   <div id="ranks"></div>
@@ -1157,12 +1163,13 @@ $('rPause').onclick = () => { R.paused = !R.paused; $('rPause').textContent = R.
 $('rStop').onclick = () => { R.stop = true; R.paused = false; toast('Replay stopped — the game stays at this point'); };
 
 // ---------------- Android back button ----------------
-let backArmed = false;
-function armBack() { if (!backArmed) { try { history.pushState({ dhayam: 1 }, ''); backArmed = true; } catch (e) {} } }
+let backArmed = false, leaving = false;
+function armBack() { if (!backArmed && !leaving && !$('exitO').classList.contains('show')) { try { history.pushState({ dhayam: 1 }, ''); backArmed = true; } catch (e) {} } }
 document.addEventListener('pointerdown', armBack, true);
 const shown = id => $(id).classList.contains('show');
 window.addEventListener('popstate', () => {
   backArmed = false;
+  if (leaving) return;
   const top = ['jcard', 'zoom', 'rules', 'menu'].find(shown);
   if (shown('exitO')) { return; }                          // second back while asking: let the app close
   if (top) { $(top).classList.remove('show'); armBack(); return; }
@@ -1170,8 +1177,13 @@ window.addEventListener('popstate', () => {
   $('exitO').classList.add('show');                       // not re-armed: pressing back again leaves
 });
 $('exStay').onclick = () => { $('exitO').classList.remove('show'); armBack(); };
-$('exLeave').onclick = () => { save(); $('exitO').classList.remove('show'); try { window.close(); } catch (e) {}
-  setTimeout(() => { try { history.back(); } catch (e) {} toast('Press back once more to leave'); }, 250); };
+$('exLeave').onclick = () => {
+  save(); leaving = true; $('exitO').classList.remove('show');
+  if (fsEl()) exitFull();
+  try { window.close(); } catch (e) {}
+  $('byeO').classList.add('show');          // nothing is armed now, so the phone's back button closes the app
+};
+$('byeO').onclick = () => { leaving = false; $('byeO').classList.remove('show'); armBack(); };
 
 // ---------------- setup ----------------
 function openSetup() {
