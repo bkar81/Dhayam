@@ -76,6 +76,12 @@ header{display:flex;align-items:center;gap:8px}
 .jt{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.jt button{min-width:46px;font-size:19px}.jt button.on{background:#a8571a;color:#fff;border-color:#ffd27a}
 #jSum{font-size:17px;font-weight:800;color:#7a2a0c;text-align:center;margin:8px 0;min-height:24px}
 .btn.jodu{background:linear-gradient(#b8892f,#7b5414);grid-column:1/-1;display:none}.btn.jodu.show{display:block}
+#recDot{display:none;position:absolute;right:150px;top:4px;background:#b3261e;color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:9px;animation:blink 1.2s infinite}
+#recDot.on{display:inline-block}@keyframes blink{50%{opacity:.35}}
+header{position:relative}
+#shield{position:fixed;inset:0;z-index:40;display:none}#shield.on{display:block}
+#rbar{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));white-space:nowrap;transform:translateX(-50%);z-index:45;display:none;gap:8px;align-items:center;background:#1d0d06f0;border:1px solid #e9b75a88;border-radius:16px;padding:8px 10px;color:#ffe4ad;font-weight:700;font-size:14px;box-shadow:0 6px 20px #000a}
+#rbar.on{display:flex}#rbar button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;font-size:14px;background:#7b5a3b;color:#fff;cursor:pointer}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#1d0d06ee;color:#ffe4ad;padding:10px 16px;border-radius:14px;font-size:14px;max-width:92vw;text-align:center;display:none;z-index:60;border:1px solid #e9b75a77}
 .win h1{font-size:30px;text-align:center;margin:6px 0;color:#8a2a0c}
 .rank{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;padding:6px 10px;border-radius:12px;background:#fff8;margin:5px 0}
@@ -100,7 +106,7 @@ header{display:flex;align-items:center;gap:8px}
 <div id="app">
   <header>
     <img id="turnCoin" alt="">
-    <div id="turnBox"><div id="turnName">தாயம்</div><div id="msg"></div></div>
+    <div id="turnBox"><div id="turnName">தாயம்</div><span id="recDot">● REC</span><div id="msg"></div></div>
     <button class="iconbtn" id="zoomBtn" title="Zoom board">🔍</button>
     <button class="iconbtn" id="soundBtn" title="Sound">🔊</button>
     <button class="iconbtn" id="menuBtn" title="Menu">☰</button>
@@ -126,7 +132,10 @@ header{display:flex;align-items:center;gap:8px}
   <p style="text-align:center;margin:0 0 6px">Choose who is playing (2 to 4). Turns go clockwise: Gold → Blue → Red → Green.</p>
   <div id="seats"></div>
   <button class="cbtn" id="startBtn">Start new game</button>
+  <label style="display:flex;align-items:center;gap:8px;margin:8px 4px;font-weight:700;color:#7a2a0c"><input type="checkbox" id="recNew" style="width:22px;height:22px;accent-color:#b3261e"> ⏺ Record this game from the start</label>
   <button class="cbtn alt" id="resumeBtn" style="display:none">Continue saved game</button>
+  <button class="cbtn alt" id="loadBtn2">📂 Load saved game</button>
+  <button class="cbtn alt" id="playBtn2">▶ Play a recording</button>
   <button class="cbtn alt" id="rulesBtn2">How to play</button>
 </div></div>
 
@@ -136,6 +145,10 @@ header{display:flex;align-items:center;gap:8px}
   <button class="cbtn alt" id="mAuto">🤖 Auto-move: On</button>
   <p style="font-size:12.5px;margin:4px 2px 0;color:#6b4320">Auto-move: when only one coin can use the number you tap, it moves by itself. Turn off to always tap the coin yourself.</p>
   <button class="cbtn alt" id="mRules">How to play</button>
+  <button class="cbtn alt" id="mSave">💾 Save game to file</button>
+  <button class="cbtn alt" id="mLoad">📂 Load saved game</button>
+  <button class="cbtn alt" id="mRec">⏺ Start recording</button>
+  <button class="cbtn alt" id="mPlay">▶ Play a recording</button>
   <button class="cbtn alt" id="mNew">New game</button>
   <button class="cbtn" id="mClose">Back to game</button>
 </div></div>
@@ -190,6 +203,9 @@ header{display:flex;align-items:center;gap:8px}
   <button class="cbtn" id="wNew">Play again</button>
 </div></div>
 <div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,application/json,text/plain" style="display:none">
+<div id="shield"></div>
+<div id="rbar"><span id="rInfo">▶ Replay</span><button id="rPause">⏸</button><button id="rStop">⏹ Stop</button></div>
 
 <script>
 /*ASSETS*/
@@ -533,15 +549,16 @@ function doRoll() {
   if (!(E.canRoll(g) || g.phase === 'rolling')) return;
   ui.rolling = true; ui.selThrow = null; ui.selFrom = null; $('rollVal').textContent = ''; refresh();
   const r = E.rollValue();
-  animateDice(r.a, r.b, () => {
-    const p0 = E.cur(g).name; const ev = E.applyRoll(g, r);
-    ui.rolling = false; $('rollVal').textContent = r.v;
-    if (ev.includes('opened')) toast(`தாயம்! ${p0} is open — all throws in this round count`);
-    if (ev.includes('strikeReverted')) toast(g.msg, 5000);
-    else if (ev.includes('cancelled')) toast(g.msg, 4200);
-    else if (ev.includes('wasted')) toast(g.msg, 3000);
-    save(); refresh();
-  });
+  animateDice(r.a, r.b, () => { afterRoll(r); recEv({ k: 'roll', a: r.a, b: r.b, v: r.v }); });
+}
+function afterRoll(r) {
+  const p0 = E.cur(g).name; const ev = E.applyRoll(g, r);
+  ui.rolling = false; $('rollVal').textContent = r.v;
+  if (ev.includes('opened')) toast(`தாயம்! ${p0} is open — all throws in this round count`);
+  if (ev.includes('strikeReverted')) toast(g.msg, 5000);
+  else if (ev.includes('cancelled')) toast(g.msg, 4200);
+  else if (ev.includes('wasted')) toast(g.msg, 3000);
+  save(); refresh();
 }
 $('rollBtn').onclick = doRoll; tray.addEventListener('click', doRoll);
 
@@ -559,7 +576,7 @@ function tryMove(from, t) {
   if (!E.legalMovesFor(p, t, g.forbidden).some(m => m.from === from)) { toast(explain(p, from, t)); return; }
   const ev = E.doMove(g, from, t); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false;
   if (!ev) return;
-  animateMove(ev); save();
+  recEv({ k: 'move', from, t }); animateMove(ev); save();
 }
 function animateMove(ev) {
   const seat = ev.seat, pts = [];
@@ -604,7 +621,7 @@ function autoMove(t) {
   if (singles.length + jodus.length + all6 !== 1) return false;
   const note = `Moved automatically — only one ${jodus.length ? 'jodu move' : 'coin'} could use this ${t}. Tap Undo to change it.`;
   if (singles.length) { tryMove(singles[0].from, t); }
-  else if (jodus.length) { const m = jodus[0]; const ev = E.doJodu(g, m.from, m.combo); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false; if (!ev) return false; animateMove(ev); save(); }
+  else if (jodus.length) { const m = jodus[0]; const ev = E.doJodu(g, m.from, m.combo); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false; if (!ev) return false; recEv({ k: 'jodu', from: m.from, combo: m.combo }); animateMove(ev); save(); }
   else return false;
   g.msg = note; toast(note, 3200); refresh(); return true;
 }
@@ -680,20 +697,20 @@ function drawJThrows() {
 function goJodu(combo) {
   $('jcard').classList.remove('show');
   const ev = E.doJodu(g, J.from, combo); ui.selThrow = null; ui.selFrom = null; ui.selJodu = false;
-  if (ev) { animateMove(ev); save(); } else refresh();
+  if (ev) { recEv({ k: 'jodu', from: J.from, combo }); animateMove(ev); save(); } else refresh();
 }
 $('jGo').onclick = () => goJodu(J.picked.map(i => J.throws[i]));
 $('jCancel').onclick = () => $('jcard').classList.remove('show');
 $('joduBtn').onclick = () => { if (ui.selFrom !== null) openJodu(ui.selFrom, null); };
-$('undoBtn').onclick = () => { if (E.undo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
-$('redoBtn').onclick = () => { if (E.redo(g)) { ui.selThrow = ui.selFrom = null; save(); refresh(); } };
-$('nextBtn').onclick = () => { if (E.next(g)) { ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; save(); refresh(); } };
-$('all6Btn').onclick = () => { const ev = E.doAll6(g); if (ev) { sStrike(); toast('All 6 coins are out!'); save(); refresh(); } };
+$('undoBtn').onclick = () => { if (E.undo(g)) { recEv({ k: 'undo' }); ui.selThrow = ui.selFrom = null; save(); refresh(); } };
+$('redoBtn').onclick = () => { if (E.redo(g)) { recEv({ k: 'redo' }); ui.selThrow = ui.selFrom = null; save(); refresh(); } };
+$('nextBtn').onclick = () => { if (E.next(g)) { recEv({ k: 'next' }); ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; save(); refresh(); } };
+$('all6Btn').onclick = () => { const ev = E.doAll6(g); if (ev) { recEv({ k: 'all6' }); sStrike(); toast('All 6 coins are out!'); save(); refresh(); } };
 $('zoomBtn').onclick = () => { const w = $('boardWrap'); w.classList.toggle('zoomed'); resize();
   if (w.classList.contains('zoomed')) { const k = E.cur(g).seat; const [x, y] = baseXY(k, 1); w.scrollLeft = x / BW * w.scrollWidth - w.clientWidth / 2; w.scrollTop = y / BW * w.scrollHeight - w.clientHeight / 2; } };
 $('soundBtn').onclick = () => { ui.sound = !ui.sound; $('soundBtn').textContent = ui.sound ? '🔊' : '🔇'; try { localStorage.setItem('dhayam_sound', ui.sound ? '1' : '0'); } catch (e) {} };
 $('soundBtn').textContent = ui.sound ? '🔊' : '🔇';
-$('menuBtn').onclick = () => { fullLabel(); autoLabel(); $('menu').classList.add('show'); };
+$('menuBtn').onclick = () => { fullLabel(); autoLabel(); recLabel(); $('menu').classList.add('show'); };
 function autoLabel() { $('mAuto').textContent = '🤖 Auto-move: ' + (ui.auto ? 'On' : 'Off'); }
 $('mAuto').onclick = () => { ui.auto = !ui.auto; try { localStorage.setItem('dhayam_auto', ui.auto ? '1' : '0'); } catch (e) {} autoLabel(); toast('Auto-move ' + (ui.auto ? 'on' : 'off')); };
 // ---------------- full screen + keep screen awake ----------------
@@ -734,6 +751,120 @@ function showWin() {
   $('winO').classList.add('show');
 }
 
+// ---------------- save / load / record / replay ----------------
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}`; };
+function downloadJSON(obj, name) {
+  const blob = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+function cleanGame(src) { const c = E.clone(src); c.history = []; c.redo = []; c.strikes = []; delete c.isBonusRound; return c; }
+function validGame(x) {
+  try {
+    if (!x || !Array.isArray(x.players) || x.players.length < 2 || x.players.length > 4) return 'players missing';
+    for (const p of x.players) {
+      if (![0,1,2,3].includes(p.seat)) return 'bad seat';
+      if (!Array.isArray(p.coins) || p.coins.length !== 6 || p.coins.some(c => !Number.isInteger(c) || c < -1 || c > 58)) return 'bad coin positions for ' + p.name;
+      if (p.pair && (p.pair.length !== 6 || p.pair.some((q, i) => q !== -1 && (p.pair[q] !== i || p.coins[q] !== p.coins[i])))) return 'bad jodu pairs for ' + p.name;
+      p.color = COLORS[p.seat]; p.name = String(p.name || NAMES[p.color]).slice(0, 14);
+    }
+    if (!Number.isInteger(x.turn) || x.turn < 0 || x.turn >= x.players.length) return 'bad turn';
+    if (!['roll','rolling','move','done'].includes(x.phase)) return 'bad phase';
+    x.tally = Object.assign({1:0,2:0,3:0,4:0,5:0,6:0,12:0}, x.tally || {});
+    if (E.THROWS.some(t => !Number.isInteger(x.tally[t]) || x.tally[t] < 0)) return 'bad throws';
+    ['round','forbidden','ranks','history','redo','strikes'].forEach(k => { if (!Array.isArray(x[k])) x[k] = []; });
+    x.bonus = Number.isInteger(x.bonus) && x.bonus >= 0 ? x.bonus : 0; x.over = !!x.over; x.msg = x.msg || '';
+    E.migrate(x); return null;
+  } catch (e) { return 'unreadable'; }
+}
+let pick = null;
+$('fileIn').onchange = e => { const f = e.target.files[0]; e.target.value = ''; if (!f || !pick) return;
+  const r = new FileReader(); r.onload = () => { let d = null; try { d = JSON.parse(r.result); } catch (er) {} pick(d); }; r.readAsText(f); };
+function chooseFile(cb) { pick = cb; $('fileIn').click(); }
+function inProgress() { return g && !g.over && g.players.some(p => p.opened); }
+function closeOverlays() { ['setup', 'menu'].forEach(id => $(id).classList.remove('show')); }
+
+// save to file
+$('mSave').onclick = () => { if (!g) return; downloadJSON({ app: 'dhayam', type: 'save', version: 1, savedAt: new Date().toISOString(), game: cleanGame(g) }, `dhayam-${stamp()}.json`); toast('Game saved to your Downloads'); };
+// load from file
+function loadFlow() {
+  chooseFile(d => {
+    if (!d || d.app !== 'dhayam') { toast('That is not a Dhayam file'); return; }
+    if (d.type === 'recording') { toast('That file is a recording — use "Play a recording"'); return; }
+    const x = d.game, err = validGame(x); if (err) { toast('Cannot load: ' + err, 4000); return; }
+    if (inProgress() && !$('setup').classList.contains('show') && !confirm('Replace the current game with the saved one?')) return;
+    stopRecording(true);
+    g = x; ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; closeOverlays(); ac(); save(); refresh(); toast('Saved game loaded — carry on!');
+  });
+}
+$('mLoad').onclick = loadFlow; $('loadBtn2').onclick = loadFlow;
+
+// recording
+ui.rec = null; try { ui.rec = JSON.parse(localStorage.getItem('dhayam_rec') || 'null'); } catch (e) {}
+function persistRec() { try { ui.rec ? localStorage.setItem('dhayam_rec', JSON.stringify(ui.rec)) : localStorage.removeItem('dhayam_rec'); } catch (e) {} }
+function recLabel() { $('mRec').textContent = ui.rec ? `⏹ Stop recording & save (${ui.rec.events.length} steps)` : '⏺ Start recording'; $('recDot').classList.toggle('on', !!ui.rec && !ui.replay); }
+function startRecording() { ui.rec = { startedAt: new Date().toISOString(), start: E.clone(g), events: [] }; persistRec(); recLabel(); toast('⏺ Recording started'); }
+function stopRecording(silent) {
+  if (!ui.rec) return; const r = ui.rec; ui.rec = null; persistRec(); recLabel();
+  if (!r.events.length) { if (!silent) toast('Nothing was recorded'); return; }
+  downloadJSON({ app: 'dhayam', type: 'recording', version: 1, recordedAt: r.startedAt, steps: r.events.length, start: r.start, events: r.events }, `dhayam-recording-${stamp()}.json`);
+  toast(`Recording saved to Downloads (${r.events.length} steps)`);
+}
+function recEv(e) { if (!ui.rec || ui.replay) return; ui.rec.events.push(e); persistRec(); recLabel(); if (g.over) setTimeout(() => stopRecording(), 1500); }
+$('mRec').onclick = () => { if (ui.rec) stopRecording(); else if (g) startRecording(); $('menu').classList.remove('show'); };
+
+// replay
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const idle = async () => { while (ui.anims.length || ui.rolling) await sleep(40); };
+function playFlow() {
+  chooseFile(d => {
+    if (!d || d.app !== 'dhayam') { toast('That is not a Dhayam file'); return; }
+    if (d.type !== 'recording' || !Array.isArray(d.events)) { toast('That file is a saved game — use "Load saved game"'); return; }
+    const err = validGame(d.start); if (err) { toast('Cannot play: ' + err, 4000); return; }
+    if (inProgress() && !$('setup').classList.contains('show') && !confirm('Playing the recording will replace the current game. Continue?')) return;
+    stopRecording(true); closeOverlays(); ac(); playRecording(d);
+  });
+}
+$('mPlay').onclick = playFlow; $('playBtn2').onclick = playFlow;
+const R = { paused: false, stop: false };
+async function playRecording(d) {
+  g = d.start; ui.selThrow = ui.selFrom = null; $('rollVal').textContent = '';
+  ui.replay = true; R.paused = false; R.stop = false; $('shield').classList.add('on'); $('rbar').classList.add('on'); $('rPause').textContent = '⏸'; recLabel(); refresh();
+  await sleep(900);
+  const n = d.events.length; let ok = true;
+  for (let i = 0; i < n; i++) {
+    while (R.paused && !R.stop) await sleep(100);
+    if (R.stop) break;
+    $('rInfo').textContent = `▶ Replay ${i + 1} / ${n}`;
+    if (!(await replayStep(d.events[i]))) { ok = false; toast(`Recording stopped at step ${i + 1}: it does not match the game`, 5000); break; }
+    await idle(); await sleep(500);
+  }
+  ui.replay = false; $('shield').classList.remove('on'); $('rbar').classList.remove('on'); recLabel();
+  save(); refresh();
+  if (ok && !R.stop) { toast('Replay finished — you can carry on playing from here'); if (g.over) setTimeout(showWin, 600); }
+}
+function replayStep(e) {
+  return new Promise(async res => {
+    if (e.k === 'roll') {
+      if (!(E.canRoll(g) || g.phase === 'rolling')) return res(false);
+      ui.rolling = true; ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; refresh();
+      animateDice(e.a, e.b, () => { afterRoll({ a: e.a, b: e.b, v: e.v }); res(true); });
+    } else if (e.k === 'move') {
+      ui.selThrow = e.t; refresh(); await sleep(450);
+      const ev = E.doMove(g, e.from, e.t); ui.selThrow = null; if (!ev) return res(false); animateMove(ev); res(true);
+    } else if (e.k === 'jodu') {
+      toast(`Jodu: ${e.combo.join(' + ')} → ${e.combo.reduce((a, b) => a + b, 0) / 2} steps`, 1400); await sleep(450);
+      const ev = E.doJodu(g, e.from, e.combo); if (!ev) return res(false); animateMove(ev); res(true);
+    } else if (e.k === 'all6') { const ev = E.doAll6(g); if (!ev) return res(false); sStrike(); toast('All 6 coins are out!'); refresh(); res(true); }
+    else if (e.k === 'undo') { toast('↶ Undo', 900); res(E.undo(g)); refresh(); }
+    else if (e.k === 'redo') { toast('Redo ↷', 900); res(E.redo(g)); refresh(); }
+    else if (e.k === 'next') { const okk = E.next(g); $('rollVal').textContent = ''; refresh(); res(okk); }
+    else res(false);
+  });
+}
+$('rPause').onclick = () => { R.paused = !R.paused; $('rPause').textContent = R.paused ? '▶' : '⏸'; };
+$('rStop').onclick = () => { R.stop = true; R.paused = false; toast('Replay stopped — the game stays at this point'); };
+
 // ---------------- setup ----------------
 function openSetup() {
   const seats = $('seats'); seats.innerHTML = '';
@@ -751,8 +882,10 @@ $('startBtn').onclick = () => {
   if (chosen.length < 2) { toast('Choose at least 2 players'); return; }
   const names = COLORS.map((c, k) => (document.querySelector(`#seats input[data-n="${k}"]`).value.trim() || NAMES[c]));
   try { localStorage.setItem('dhayam_names', JSON.stringify(names)); } catch (e) {}
+  if (ui.rec) stopRecording();
   g = E.newGame(chosen.map(k => ({ seat: k, name: names[k] })));
   ac(); $('setup').classList.remove('show'); $('rollVal').textContent = ''; save(); refresh();
+  if ($('recNew').checked) startRecording();
 };
 $('resumeBtn').onclick = () => { try { g = JSON.parse(localStorage.getItem('dhayam_save')); } catch (e) { g = null; }
   if (!g) return; E.migrate(g); if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
@@ -763,6 +896,7 @@ cv.addEventListener('contextrestored', () => repaint(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => repaint(true), 60); });
 window.addEventListener('pageshow', () => setTimeout(() => repaint(true), 60));
 window.addEventListener('focus', () => setTimeout(() => repaint(false), 60));
+recLabel();
 loadImages(() => { makeSprites(); resize(); buildDice(); openSetup();
   g = g || E.newGame([0,1,2,3].map(k => ({ seat: k, name: NAMES[COLORS[k]] }))); refresh(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -12,3 +12,17 @@ The traditional Tamil Dhayam (Thayam) board game, as an installable web app (PWA
 - `index.html` — the whole game in one file (images embedded)
 - `manifest.json`, `sw.js`, icons — install + offline support
 - `src/` — editable source: `engine.js` (rules), `index.src.html` (UI), `assets/`, `build.py` (rebuilds `index.html`), `test.js` (`node src/test.js`)
+
+## Saved games and recordings
+☰ menu → **💾 Save game to file** downloads `dhayam-YYYY-MM-DD-HHMM.json`; **📂 Load saved game** (menu or start screen) continues from it.
+**⏺ Start recording** / **Stop recording & save** (or tick "Record this game from the start") downloads `dhayam-recording-….json`; **▶ Play a recording** replays it on its own (0.5 s between steps) for screen-recording.
+
+### Editing a saved game for testing
+In `game.players[]`, each player has:
+- `seat`: 0 Gold (bottom), 1 Blue (left), 2 Red (top), 3 Green (right)
+- `coins`: six numbers, one per coin — `-1` in the centre, `0` own coloured square, `4` purple X, `51` point 3, `52`–`57` points 4–9, `58` finished (pazhutha)
+- `pair`: six numbers — `-1` single, otherwise the index of its jodu partner (both coins must be on the same step)
+- `opened` (has had first dhayam), `struck` (has struck at least once), `rank` (finishing place or null)
+
+Game level: `turn` (index into players), `phase` (`roll`, `rolling`, `move`, `done`), `tally` (unused throws: `{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"12":0}`), `bonus` (extra rolls owed).
+A recording holds a `start` game plus `events`: `roll {a,b,v}`, `move {from,t}`, `jodu {from,combo}`, `all6`, `undo`, `redo`, `next`.
