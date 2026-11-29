@@ -5,6 +5,7 @@ assets={'board':uri('board.webp','image/webp')}
 for c in ['gold','blue','red','green']: assets['coin_'+c]=uri(f'coin_{c}.webp','image/webp')
 for i in range(4): assets[f'face{i}']=uri(f'face{i}.webp','image/webp')
 assets['faceend']=uri('faceend.webp','image/webp')
+assets['dice_roll']=uri('dice_roll.mp3','audio/mpeg')
 html=open(P+'index.src.html').read()
 html=html.replace('/*ASSETS*/','window.ASSETS='+json.dumps(assets)+';')
 html=html.replace('/*ENGINE*/',open(P+'engine.js').read())

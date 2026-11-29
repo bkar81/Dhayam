@@ -279,16 +279,24 @@ function resize() {
 function drawCoin(seat, x, y, h, opt = {}) {
   const sp = SPRITE[COLORS[seat]]; const hh = h * sp.h / sp.ih, w = hh * sp.w / sp.h;
   const by = y + h * .45;
+  const lift = opt.sel ? h * .10 : 0;
   ctx.save(); ctx.translate(x, by); ctx.scale(1, .26);
-  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, w * .62); gr.addColorStop(0, 'rgba(40,18,0,.55)'); gr.addColorStop(1, 'rgba(40,18,0,0)');
-  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, w * .62, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  if (opt.glow) {
-    const pulse = .6 + .4 * Math.sin(performance.now() / 180);
-    ctx.save(); ctx.translate(x, by); ctx.scale(1, .32); ctx.strokeStyle = `rgba(255,236,120,${.65 + .35 * pulse})`; ctx.lineWidth = 10;
-    ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(0, 0, w * .66, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+  const sr = w * (opt.sel ? .75 : .62);
+  const gr = ctx.createRadialGradient(0, 0, 0, 0, 0, sr); gr.addColorStop(0, `rgba(30,12,0,${opt.sel ? .75 : .55})`); gr.addColorStop(1, 'rgba(30,12,0,0)');
+  ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(0, 0, sr, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  if (opt.sel) {                       // tapped coin: thick black ring with a thin gold edge
+    ctx.save(); ctx.translate(x, by); ctx.scale(1, .34);
+    ctx.lineWidth = 11; ctx.strokeStyle = 'rgba(15,8,4,.95)'; ctx.beginPath(); ctx.arc(0, 0, w * .70, 0, Math.PI * 2); ctx.stroke();
+    ctx.lineWidth = 3; ctx.strokeStyle = '#ffd36b'; ctx.beginPath(); ctx.arc(0, 0, w * .70 + 7, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  } else if (opt.glow) {               // can move with the chosen number: pulsing charcoal ring
+    const pulse = .5 + .5 * Math.sin(performance.now() / 200);
+    ctx.save(); ctx.translate(x, by); ctx.scale(1, .34);
+    ctx.lineWidth = 6 + 3 * pulse; ctx.strokeStyle = `rgba(35,28,26,${.55 + .4 * pulse})`;
+    ctx.beginPath(); ctx.arc(0, 0, w * .66, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
   }
-  ctx.drawImage(sp.cv, x - w / 2, y - hh / 2, w, hh);
-  if (opt.ripe) { ctx.font = `${Math.round(h * .30)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥭', x + w * .36, y - h * .30); }
+  ctx.drawImage(sp.cv, x - w / 2, y - hh / 2 - lift, w, hh);
+  if (opt.ripe) { ctx.font = `${Math.round(h * .30)}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🥭', x + w * .36, y - h * .30 - lift); }
 }
 function draw() {
   if (!g || !IMG.board.complete) return;
@@ -297,13 +305,10 @@ function draw() {
   const skip = ui.anims.flatMap(a => a.hide);
   const L = layout(skip); ui.hits = L.hits; ui.cells = L.cells;
   const p = E.cur(g); const movable = movableSteps();
-  // highlight selected coin's square
-  if (ui.selFrom !== null) {
-    const it = L.items.find(i => i.seat === p.seat && i.step === ui.selFrom);
-    if (it) { ctx.save(); ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 5; ctx.shadowColor = '#ffd84a'; ctx.shadowBlur = 16; ctx.beginPath(); ctx.arc(it.x, it.y, it.h * .62, 0, Math.PI * 2); ctx.stroke(); ctx.restore(); }
-  }
+  let selDone = false;
   L.items.sort((a, b) => a.y - b.y).forEach(i => drawCoin(i.seat, i.x, i.y, i.h, {
     glow: i.seat === p.seat && movable.has(i.step) && !g.over,
+    sel: i.seat === p.seat && ui.selFrom === i.step && !selDone && (selDone = true),
     ripe: i.step >= 39 && i.step < E.DONE }));
   L.badges.forEach(b => { ctx.beginPath(); ctx.arc(b.x, b.y, 12, 0, Math.PI * 2); ctx.fillStyle = '#7a140a'; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#ffd778'; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.n, b.x, b.y + 1); });
@@ -317,7 +322,7 @@ function loop() {
   const fin = ui.anims.filter(a => now >= a.t0 + a.dur);
   if (fin.length) { ui.anims = ui.anims.filter(a => !fin.includes(a)); fin.forEach(a => a.done && a.done()); }
   draw();
-  if (ui.anims.length || movableSteps().size) requestAnimationFrame(loop); else rafOn = false;
+  if (ui.anims.length || movableSteps().size || ui.selFrom !== null) requestAnimationFrame(loop); else rafOn = false;
 }
 function kick() { if (!rafOn) { rafOn = true; requestAnimationFrame(loop); } }
 
@@ -331,7 +336,7 @@ function movableSteps() {
 
 // ---------------- sound (synthesised brass) ----------------
 let AC = null;
-function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
+function ac() { if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} if (AC) setTimeout(loadDiceSound, 0); } if (AC && AC.state === 'suspended') AC.resume(); return AC; }
 function clink(t0, amp = 1, base = 2100) {
   const a = ac(); if (!a || !ui.sound) return;
   const out = a.createGain(); out.gain.value = .22 * amp; out.connect(a.destination);
@@ -352,6 +357,16 @@ function thud(t0, amp = 1) {
   const a = ac(); if (!a || !ui.sound) return;
   const o = a.createOscillator(), gn = a.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(150, t0); o.frequency.exponentialRampToValueAtTime(60, t0 + .12);
   gn.gain.setValueAtTime(.35 * amp, t0); gn.gain.exponentialRampToValueAtTime(.001, t0 + .16); o.connect(gn); gn.connect(a.destination); o.start(t0); o.stop(t0 + .2);
+}
+let diceBuf = null, diceTried = false;
+function loadDiceSound() {
+  const a = ac(); if (!a || diceTried || !A.dice_roll) return; diceTried = true;
+  fetch(A.dice_roll).then(r => r.arrayBuffer()).then(b => a.decodeAudioData(b)).then(buf => { diceBuf = buf; }).catch(() => { diceBuf = null; });
+}
+function playDiceRoll(fallbackTimes) {
+  const a = ac(); if (!a || !ui.sound) return;
+  if (diceBuf) { const src = a.createBufferSource(), gn = a.createGain(); gn.gain.value = 1; src.buffer = diceBuf; src.connect(gn); gn.connect(a.destination); src.start(a.currentTime + .02); }
+  else sDiceRoll(fallbackTimes);
 }
 function sDiceRoll(times) { const a = ac(); if (!a) return; const t = a.currentTime; times.forEach(([dt, amp]) => { clink(t + dt, amp, 1900 + Math.random() * 700); thud(t + dt, amp * .7); }); }
 function sTap() { const a = ac(); if (!a || !ui.sound) return; thud(a.currentTime, .5); clink(a.currentTime, .12, 1200); }
@@ -406,7 +421,7 @@ function animateDice(a, b, done) {
     B.sh.style.left = `calc(50% + ${fx + 4}px)`; B.sh.style.top = `calc(50% + ${fy + B.T * .35}px)`;
     B.final = { fx, fy, fz, rxF }; B.face = vals[i];
   });
-  sDiceRoll([[.42, 1], [.47, .7], [.66, .55], [.86, .32], [1.0, .16], [1.08, .08]]);
+  playDiceRoll([[.42, 1], [.47, .7], [.66, .55], [.86, .32], [1.0, .16], [1.08, .08]]);
   setTimeout(() => { bars.forEach(B => { B.wrap.getAnimations().forEach(x => x.cancel()); B.bar.getAnimations().forEach(x => x.cancel()); B.sh.getAnimations().forEach(x => x.cancel());
     place(B, B.final.fx, B.final.fy, B.final.fz, B.final.rxF, 1); }); done(); }, dur + 30);
 }
