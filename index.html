@@ -197,6 +197,13 @@ header{position:relative}
   <button class="cbtn" id="rClose">Got it</button>
 </div></div>
 
+<div class="overlay" id="exitO"><div class="card">
+  <h2>Leave the game?</h2>
+  <p style="text-align:center">Your game is saved — tap <b>Continue saved game</b> next time to carry on.</p>
+  <button class="cbtn" id="exStay">Stay</button>
+  <button class="cbtn alt" id="exLeave">Leave</button>
+</div></div>
+
 <div class="overlay" id="winO"><div class="card win">
   <h1>🏆 வெற்றி!</h1>
   <div id="ranks"></div>
@@ -1005,7 +1012,7 @@ function fullLabel() { $('mFull').textContent = '⛶ Full screen: ' + (fsEl() ||
 function enterFull() { const d = document.documentElement; const f = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!f) return Promise.reject(); try { return Promise.resolve(f.call(d, { navigationUI: 'hide' })).then(() => { try { screen.orientation.lock && screen.orientation.lock('any').catch(() => {}); } catch (e) {} }); } catch (e) { return Promise.reject(e); } }
 function exitFull() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && fsEl()) f.call(document); }
-let fullPref = false; try { fullPref = localStorage.getItem('dhayam_full') === '1'; } catch (e) {}
+let fullPref = true; try { fullPref = localStorage.getItem('dhayam_full') !== '0'; } catch (e) {}   // full screen on by default
 $('mFull').onclick = () => {
   if (fsEl()) { exitFull(); fullPref = false; }
   else if (appFull()) { toast('The installed app already runs full screen'); }
@@ -1148,6 +1155,23 @@ function replayStep(e) {
 }
 $('rPause').onclick = () => { R.paused = !R.paused; $('rPause').textContent = R.paused ? '▶' : '⏸'; };
 $('rStop').onclick = () => { R.stop = true; R.paused = false; toast('Replay stopped — the game stays at this point'); };
+
+// ---------------- Android back button ----------------
+let backArmed = false;
+function armBack() { if (!backArmed) { try { history.pushState({ dhayam: 1 }, ''); backArmed = true; } catch (e) {} } }
+document.addEventListener('pointerdown', armBack, true);
+const shown = id => $(id).classList.contains('show');
+window.addEventListener('popstate', () => {
+  backArmed = false;
+  const top = ['jcard', 'zoom', 'rules', 'menu'].find(shown);
+  if (shown('exitO')) { return; }                          // second back while asking: let the app close
+  if (top) { $(top).classList.remove('show'); armBack(); return; }
+  if (ui.replay && !R.paused) { R.paused = true; $('rPause').textContent = '▶'; }
+  $('exitO').classList.add('show');                       // not re-armed: pressing back again leaves
+});
+$('exStay').onclick = () => { $('exitO').classList.remove('show'); armBack(); };
+$('exLeave').onclick = () => { save(); $('exitO').classList.remove('show'); try { window.close(); } catch (e) {}
+  setTimeout(() => { try { history.back(); } catch (e) {} toast('Press back once more to leave'); }, 250); };
 
 // ---------------- setup ----------------
 function openSetup() {
