@@ -66,6 +66,10 @@ header{display:flex;align-items:center;gap:8px}
 .coinrow{display:flex;justify-content:space-around;align-items:flex-end;margin:6px 0 4px}
 .coinrow figure{margin:0;text-align:center;font-size:12.5px;font-weight:700;color:#6b3a14}
 .coinrow img{display:block;height:92px;margin:0 auto 3px;filter:drop-shadow(0 5px 5px #0006)}
+.route{display:block;width:100%;border-radius:10px;margin:6px 0;box-shadow:0 3px 10px #0005}
+.route.big{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:auto;z-index:70;border-radius:0;box-shadow:0 0 0 100vmax #000d}
+.words{font-size:13.5px;background:#fff8;border-radius:12px;padding:8px 10px}
+.hist p{margin:6px 0}
 .rollpic{float:right;width:96px;margin:0 0 6px 10px;filter:drop-shadow(0 4px 5px #0006)}
 .seat input[type=text]{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:1px solid #c9a46a;background:#fffdf6}
 .seat input[type=checkbox]{width:22px;height:22px;accent-color:#a8571a}
@@ -156,6 +160,7 @@ header{position:relative}
   <button class="cbtn alt" id="mFull">⛶ Full screen: Off</button>
   <button class="cbtn alt" id="mAuto">🤖 Auto-move: On</button>
   <p style="font-size:12.5px;margin:4px 2px 0;color:#6b4320">Auto-move: when only one coin can use the number you tap, it moves by itself. Turn off to always tap the coin yourself.</p>
+  <button class="cbtn alt" id="mHist">📜 Dhayakattai history</button>
   <button class="cbtn alt" id="mRules">How to play</button>
   <button class="cbtn alt" id="mSave">💾 Save game to file</button>
   <button class="cbtn alt" id="mLoad" data-nofs>📂 Load saved game</button>
@@ -181,36 +186,70 @@ header{position:relative}
   <button class="cbtn alt" id="jCancel">Cancel</button>
 </div></div>
 
+<div class="overlay" id="hist"><div class="card hist">
+  <img class="hero" data-asset="dice_logo" alt="">
+  <h2>Dhayakattai history</h2>
+  <h3>The name</h3>
+  <p>The game takes its name from <b>தாயம் (Dhayam)</b> — the opening throw of one. It belongs to Tamil Nadu and is a cousin of the north Indian race game Pachisi. The two long dice are the <b>dhayakattai</b>.</p>
+  <h3>The dice</h3>
+  <p>Each dhayakattai is a long four-sided bar, usually of brass, with punched ring-and-dot marks for 0, 1, 2 and 3 on its long faces. Families without brass dice threw six cowrie shells instead.</p>
+  <h3>Indus Valley — about 4,500 years ago</h3>
+  <p>Four-sided long dice, alongside cube dice, have been dug up at Indus Valley cities from the middle of the third millennium BCE. Many already carried the same ring-and-dot marks you see on dhayakattai today.</p>
+  <h3>The Rigveda</h3>
+  <p>India's oldest text speaks of dice carved from the wood of the Vibhitaka tree — dice games were part of life even then.</p>
+  <h3>The Mahabharata</h3>
+  <p>The most famous dice game of all: Shakuni, with Duryodhana, persuaded King Dhritarashtra to hold a game of dice, and Yudhishthira lost his kingdom, his brothers and finally himself. A popular legend says Shakuni's dice were magical and always showed the number he called. The scene is carved in stone at the Lepakshi temple.</p>
+  <h3>Keezhadi, Tamil Nadu</h3>
+  <p>In 2022, archaeologists at Keezhadi near Madurai found a small rectangular ivory die — about 4.5 cm long — marked with ring-and-dot signs for one, two, three and four on its four sides. Tamil literature calls such dice <b>pagadaikai</b>. The Keezhadi settlement goes back to around 200 BCE, the Sangam age.</p>
+  <h3>Today</h3>
+  <p>The same four-sided bars are still thrown in Tamil homes on brass, wooden or cloth boards, and the calls — <i>dhayam, eeranju, moovaaru, iru pannandu</i> — are kept alive by memory alone.</p>
+  <p style="font-size:12px;color:#7a5a3a;margin-top:12px">Sources: Wikipedia (Dayakattai, Long dice, Shakuni); Harappa.com; Keezhadi excavation reports (Deccan Herald, DT Next, Arkeonews).</p>
+  <button class="cbtn" id="hClose">Close</button>
+</div></div>
+
 <div class="overlay" id="rules"><div class="card">
   <h2>How to play</h2>
   <div class="coinrow">
     <figure><img data-asset="coin_gold" alt="">Gold</figure><figure><img data-asset="coin_blue" alt="">Blue</figure>
     <figure><img data-asset="coin_red" alt="">Red</figure><figure><img data-asset="coin_green" alt="">Green</figure>
   </div>
-  <h3>Rolling</h3>
+  <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Thoyardhu</i> (bringing a coin out) · <i>Pazha kaai</i> (a coin nearly home) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
+  <h3>The aim</h3>
+  <p>Be the first to take all six of your coins round the board and finish them — <b>Pazhuthal</b>.</p>
+  <h3>Throwing the dhayakattai</h3>
   <img class="rollpic" data-asset="dice_logo" alt="">
-  <ul><li>Two brass dhayakattai, each showing 0–3 dots. The throw is their total; two blanks = <b>12</b>.</li>
-  <li><b>1, 5, 6, 12</b> → roll again. <b>2, 3, 4</b> → rolling ends. Every throw is saved in the tally.</li>
-  <li>A player cannot move until their first <b>dhayam (1)</b>. In that round, every throw counts.</li></ul>
-  <h3>Moving</h3>
-  <ul><li>Tap a number, then a coin (or a coin, then a number). Undo / Redo freely until you roll again or tap Next.</li>
-  <li><b>Thoyardhu:</b> a 1 or 5 brings a coin out of the centre onto your coloured square. While any coin is in the centre, a <b>1 can only bring a coin out</b>.</li>
-  <li>If all 6 coins are inside and a 1 and a 5 come in the same turn, you may bring <b>all 6 out together</b>.</li>
-  <li>Your coin goes down your middle column, round the whole board, to point 3, then along points 4–9 beside your arm.</li>
-  <li>You cannot pass point 3 until you have struck at least one opponent coin.</li>
-  <li><b>Pazhukardhu:</b> finish a coin with an exact count (from point 9 only a 1). Finish all 6 to win.</li></ul>
+  <ul><li>Throw both brass dhayakattai and add their dots. Two blank faces count as <b>12</b>.</li>
+  <li>A <b>Dhayam (1), 5, 6 or 12</b> earns another throw. A <b>2, 3 or 4</b> ends your throwing.</li>
+  <li>Every throw is kept in your tally until you use it.</li></ul>
+  <h3>Starting — Thoyardhu</h3>
+  <ul><li>You cannot move until you throw your first <b>Dhayam</b>. In that turn, every throw counts.</li>
+  <li>A <b>Dhayam</b> or a <b>5</b> brings one coin out of the centre onto your coloured square.</li>
+  <li>While any coin is still in the centre, a <b>Dhayam can only be used to bring a coin out</b>.</li>
+  <li>If all six coins are in the centre and you throw both a Dhayam and a 5 in the same turn, you may bring <b>all six out together</b>.</li></ul>
+  <h3>The route</h3>
+  <img class="route" data-asset="route_gold" alt="Route of the gold coin" onclick="this.classList.toggle('big')">
+  <p style="font-size:12px;margin:0;text-align:center;color:#7a5a3a">Tap the picture to enlarge</p>
+  <ul><li>From your coloured square the coin goes down your own column, round the whole board, and back up your own arm.</li>
+  <li>Then it climbs the <b>Malai</b> along the outside of your arm. Coins on the Malai are safe.</li>
+  <li>The last spot of the Malai is <b>Dokku</b>. From Dokku, only a <b>Dhayam</b> gives <b>Pazhuthal</b>.</li>
+  <li>Every coin must finish with the exact count — no overshooting.</li>
+  <li>A coin that has travelled most of the way round is a <b>Pazha kaai</b> 🥭 — that is when players beg each other not to strike it!</li>
+  <li>Every player's coins follow the same route from their own side.</li></ul>
   <h3>Striking</h3>
-  <ul><li>Land on an opponent on a plain square → it goes back to its centre, and you get an extra roll.</li>
-  <li>All crossed squares are safe and can be shared by anyone.</li>
-  <li>You can undo a strike until you roll its extra chance. If the extra roll leaves throws you cannot use, the strike is reverted automatically.</li></ul>
-  <h3>Jodu (double coin)</h3>
-  <ul><li>Two of your coins on the same square of your home column can join as a <b>jodu</b>: tap one and choose "Move as jodu". It stays a jodu to the end.</li>
-  <li>A jodu moves with any throws whose total is even, and moves <b>half</b> the total (6 → 3, 5 + 3 → 4, 1 + 2 + 3 → 3). An odd throw alone cannot move it. From point 9 it finishes with a 2 or two 1s.</li>
-  <li>A single coin cannot strike a jodu; it rests beside it, and coins resting under a jodu are safe from other singles. The jodu owner's own single landing there strikes them all. Another jodu landing there strikes everyone, jodu included.</li></ul>
-  <h3>Extra rolls</h3>
-  <ul><li>One extra roll for each <b>different opponent</b> struck on a square — however many of their coins were there.</li></ul>
-  <h3>Using every throw</h3>
-  <ul><li>All throws must be used. If there is no order that uses every throw, they are all cancelled. Next is enabled only when the tally is empty.</li></ul>
+  <ul><li>Land on an opponent's coin on a plain square and it goes back to its centre.</li>
+  <li>You get <b>one extra throw for each opponent</b> you strike on that square.</li>
+  <li><b>Crossed squares are safe</b> — any number of coins, from any player, can share them.</li>
+  <li>You <b>cannot climb the Malai until you have struck at least one coin</b>. Until then your coins wait at the foot of the Malai, where they can still be struck.</li>
+  <li>You can undo a strike until you throw your extra turn. If the extra throws cannot all be used, the strike is undone automatically.</li></ul>
+  <h3>Jodu</h3>
+  <ul><li>Two of your coins on the same square of your own column can join as a <b>Jodu</b> and stay joined to the end.</li>
+  <li>A Jodu moves with throws whose total is even and moves half that total — 6 moves it 3, 5 + 3 moves it 4, 1 + 2 + 3 moves it 3.</li>
+  <li>A single coin cannot strike a Jodu; it rests beside it, and coins resting there are sheltered from other single coins.</li>
+  <li>The Jodu owner's own coin landing there strikes every coin sheltering under it. Another player's Jodu landing there strikes everyone on the square, Jodu included.</li>
+  <li>From Dokku, a Jodu needs a 2 or two Dhayams for Pazhuthal.</li></ul>
+  <h3>Using your throws</h3>
+  <ul><li><b>All throws must be used.</b> If they cannot all be used in any order, they are all cancelled.</li>
+  <li>Tap a number, then a coin. Undo and Redo freely, then tap <b>Next</b>.</li></ul>
   <button class="cbtn" id="rClose">Got it</button>
 </div></div>
 
@@ -615,8 +654,9 @@ function explain(p, from, t) {
   if (g.forbidden.includes(`${from}:${t}`)) return 'That strike was reverted — choose a different move';
   if (from === E.BASE) return 'Only a 1 or a 5 can bring a coin out of the centre';
   if (t === 1 && inBase) return 'Dhayam must first bring a coin out of the centre (thoyardhu)';
+  if (from === E.POINT9 && t !== 1) return 'From Dokku, only a Dhayam gives Pazhuthal';
   if (from + t > E.DONE) return 'Too far — a coin must finish with an exact count';
-  if (!p.struck && from + t > E.LAST_LOOP) return 'Strike at least one opponent coin before going past point 3';
+  if (!p.struck && from + t > E.LAST_LOOP) return 'Strike at least one coin before climbing the Malai';
   return 'That move is not allowed';
 }
 function tryMove(from, t) {
@@ -639,7 +679,7 @@ function animateMove(ev) {
     return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * S * .28, .70 * S]; },
     done() { sTap();
       if (ev.struck.length) { sStrike(); toast(`வெட்டு! Struck ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} — ${ev.strikePlayers} extra roll${ev.strikePlayers > 1 ? 's' : ''}`); ev.struck.forEach((s, n) => flyHome(s, n)); }
-      if (ev.finished) toast(ev.jodu ? 'பழுத்தாச்சு! Jodu is home' : 'பழுத்தாச்சு! A coin is home'); else if (ev.formed) toast('Jodu formed!');
+      if (ev.finished) toast(ev.jodu ? 'பழுத்தாச்சு! Pazhuthal — the Jodu is done' : 'பழுத்தாச்சு! Pazhuthal — a coin is done'); else if (ev.formed) toast('Jodu formed!');
       if (ev.won) { sWin(); if (g.over) setTimeout(showWin, 900); }
       refresh(); } };
   ui.anims.push(a); refresh();
@@ -810,6 +850,8 @@ $('mClose').onclick = () => $('menu').classList.remove('show');
 $('mRules').onclick = () => { $('menu').classList.remove('show'); $('rules').classList.add('show'); };
 $('mNew').onclick = () => { $('menu').classList.remove('show'); openSetup(); };
 $('rulesBtn2').onclick = () => $('rules').classList.add('show');
+$('mHist').onclick = () => { $('menu').classList.remove('show'); $('hist').classList.add('show'); };
+$('hClose').onclick = () => $('hist').classList.remove('show');
 $('rClose').onclick = () => $('rules').classList.remove('show');
 $('wNew').onclick = () => { $('winO').classList.remove('show'); openSetup(); };
 
@@ -949,7 +991,7 @@ const shown = id => $(id).classList.contains('show');
 window.addEventListener('popstate', () => {
   backArmed = false;
   if (leaving) return;
-  const top = ['askO', 'boardO', 'jcard', 'zoom', 'rules', 'menu'].find(shown);
+  const top = ['askO', 'boardO', 'jcard', 'zoom', 'hist', 'rules', 'menu'].find(shown);
   if (top === 'askO') { $('askNo').click(); armBack(); return; }
   if (shown('exitO')) { return; }                          // second back while asking: let the app close
   if (top) { $(top).classList.remove('show'); armBack(); return; }

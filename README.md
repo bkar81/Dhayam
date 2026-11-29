@@ -6,12 +6,15 @@ The traditional Tamil Dhayam (Thayam) board game, as an installable web app (PWA
 
 - 2–4 players on one phone, tablet or PC (online play is planned)
 - Brass dhayakattai that tumble in 3D, with synthesised brass sound
-- Full rules: opening dhayam, thoyardhu (1/5 out, all 6 with 1+5), dhayam priority, must strike before passing point 3, exact finish (pazhukardhu), strikes with extra rolls, safe crossed squares, all-throws-must-be-used, strike revert, undo/redo
+- Full rules: opening Dhayam, Thoyardhu (1/5 out, all 6 with 1+5), Dhayam goes to the centre coins first, strike before climbing the Malai, Dokku needs a Dhayam for Pazhuthal, Jodu, strikes with extra throws, safe crossed squares, all throws must be used, strike revert, undo/redo
 
 ## Files
 - `index.html` — the whole game in one file (images embedded)
 - `manifest.json`, `sw.js`, icons — install + offline support
 - `src/` — editable source: `engine.js` (rules), `index.src.html` (UI), `assets/`, `build.py` (rebuilds `index.html`), `test.js` (`node src/test.js`)
+
+## Words of the game
+Dhayam (a throw of 1) · Thoyardhu (bringing a coin out) · Pazha kaai (a coin nearly home) · Malai (the final climb beside your arm) · Dokku (last spot of the Malai) · Pazhuthal (a coin finished) · Jodu (two coins joined)
 
 ## Saved games and recordings
 ☰ menu → **💾 Save game to file** downloads `dhayam-YYYY-MM-DD-HHMM.json`; **📂 Load saved game** (menu or start screen) continues from it.
@@ -20,7 +23,7 @@ The traditional Tamil Dhayam (Thayam) board game, as an installable web app (PWA
 ### Editing a saved game for testing
 In `game.players[]`, each player has:
 - `seat`: 0 Gold (bottom), 1 Blue (left), 2 Red (top), 3 Green (right)
-- `coins`: six numbers, one per coin — `-1` in the centre, `0` own coloured square, `4` purple X, `51` point 3, `52`–`57` points 4–9, `58` finished (pazhutha)
+- `coins`: six numbers, one per coin — `-1` in the centre, `0` own coloured square, `4` purple X, `51` last square before the Malai, `52`–`57` the Malai (`57` = Dokku), `58` Pazhuthal (finished)
 - `pair`: six numbers — `-1` single, otherwise the index of its jodu partner (both coins must be on the same step)
 - `opened` (has had first dhayam), `struck` (has struck at least once), `rank` (finishing place or null)
 
