@@ -1014,22 +1014,22 @@ $('mAuto').onclick = () => { ui.auto = !ui.auto; try { localStorage.setItem('dha
 const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
 const fsAvail = () => !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
 const appFull = () => matchMedia('(display-mode: fullscreen)').matches;
-function fullLabel() { $('mFull').textContent = '⛶ Full screen: ' + (fsEl() || appFull() ? 'On' : 'Off'); }
+function fullLabel() { $('mFull').textContent = '⛶ Full screen: ' + (fullPref ? 'On' : 'Off'); }
 function enterFull() { const d = document.documentElement; const f = d.requestFullscreen || d.webkitRequestFullscreen;
   if (!f) return Promise.reject(); try { return Promise.resolve(f.call(d, { navigationUI: 'hide' })).then(() => { try { screen.orientation.lock && screen.orientation.lock('any').catch(() => {}); } catch (e) {} }); } catch (e) { return Promise.reject(e); } }
 function exitFull() { const f = document.exitFullscreen || document.webkitExitFullscreen; if (f && fsEl()) f.call(document); }
 let fullPref = true; try { fullPref = localStorage.getItem('dhayam_full') !== '0'; } catch (e) {}   // full screen on by default
 $('mFull').onclick = () => {
-  if (fsEl()) { exitFull(); fullPref = false; }
-  else if (appFull()) { toast('The installed app already runs full screen'); }
-  else if (!fsAvail()) { toast('This browser cannot go full screen — install the app (Add to Home screen) instead'); return; }
-  else { enterFull().catch(() => toast('Full screen was blocked by the browser')); fullPref = true; }
+  fullPref = !fullPref;
+  if (fullPref) { if (!fsAvail()) toast('This browser cannot go full screen'); else enterFull().catch(() => {}); }
+  else { exitFull(); toast(appFull() ? 'Full screen off (the installed app may still hide the status bar)' : 'Full screen off'); }
   try { localStorage.setItem('dhayam_full', fullPref ? '1' : '0'); } catch (e) {}
-  setTimeout(fullLabel, 300);
+  fullLabel();
 };
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { fullLabel(); setTimeout(() => { resize(); buildDice(); }, 120); }));
 // browsers only allow full screen after a tap, so re-enter on the first tap if it was left on
-document.addEventListener('pointerdown', () => { if (fullPref && !fsEl() && !appFull() && fsAvail()) enterFull().catch(() => {}); }, true);
+// Android drops full screen after a swipe from the top or after the file picker; any touch brings it back
+document.addEventListener('pointerdown', () => { if (fullPref && !fsEl() && fsAvail()) enterFull().catch(() => {}); }, true);
 let wake = null;
 function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityState === 'visible' && !wake) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {}); } catch (e) {} }
 document.addEventListener('visibilitychange', keepAwake);
