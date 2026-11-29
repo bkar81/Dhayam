@@ -6,7 +6,7 @@ The traditional Tamil Dhayam (Thayam) board game, as an installable web app (PWA
 
 - 2–4 players on one phone, tablet or PC (online play is planned)
 - Brass dhayakattai that tumble in 3D, with synthesised brass sound
-- Full rules: opening Dhayam, Thoyardhu (1/5 out, all 6 with 1+5), Dhayam goes to the centre coins first, strike before climbing the Malai, Dokku needs a Dhayam for Pazhuthal, Jodu, strikes with extra throws, safe crossed squares, all throws must be used, strike revert, undo/redo
+- Full rules: opening Dhayam, Thoyardhu (1/5 out, all 6 with 1+5), Dhayam goes to the centre coins first, Vettudhal before climbing the Malai, Dokku needs a Dhayam for Pazhuthal, Jodu, Vettudhal with extra throws, safe crossed squares, all throws must be used, strike revert, undo/redo
 
 ## Files
 - `index.html` — the whole game in one file (images embedded)
@@ -14,7 +14,7 @@ The traditional Tamil Dhayam (Thayam) board game, as an installable web app (PWA
 - `src/` — editable source: `engine.js` (rules), `index.src.html` (UI), `assets/`, `build.py` (rebuilds `index.html`), `test.js` (`node src/test.js`)
 
 ## Words of the game
-Dhayam (a throw of 1) · Thoyardhu (bringing a coin out) · Pazha kaai (a coin nearly home) · Malai (the final climb beside your arm) · Dokku (last spot of the Malai) · Pazhuthal (a coin finished) · Jodu (two coins joined)
+Dhayam (a throw of 1) · Veedu (the centre square where coins start and where a cut coin returns) · Thoyardhu (bringing a coin out of the Veedu) · Vettudhal (cutting an opponent's coin) · Pazha kaai (a coin nearing victory) · Malai (the final climb beside your arm) · Dokku (last spot of the Malai) · Pazhuthal (a coin finished) · Jodu (two coins joined)
 
 ## Saved games and recordings
 ☰ menu → **💾 Save game to file** downloads `dhayam-YYYY-MM-DD-HHMM.json`; **📂 Load saved game** (menu or start screen) continues from it.

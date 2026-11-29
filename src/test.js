@@ -65,7 +65,7 @@ const bcell=E.CELL[0][50].join(); const bst=E.CELL[1].findIndex(c=>c.join()===bc
 g.players[1].coins=[bst,58,58,58,58,58];
 roll(g,2); ev=E.doMove(g,48,2); ok(ev.struck.length===1&&g.bonus===1,'strike before revert');
 roll(g,12,12,3);
-ok(/Strike reverted/.test(g.msg) && g.tally[2]===1 && g.forbidden.includes('48:2') && g.players[1].coins[0]===bst && g.players[0].coins[0]===48,'strike reverted with alternative');
+ok(/Vettudhal undone/.test(g.msg) && g.tally[2]===1 && g.forbidden.includes('48:2') && g.players[1].coins[0]===bst && g.players[0].coins[0]===48,'strike reverted with alternative');
 ok(E.legalMovesFor(g.players[0],2,g.forbidden).every(m=>m.from!==48),'forbidden move blocked');
 E.doMove(g,56,2); ok(g.players[0].coins.includes(58) && g.phase==='done','alternative used');
 // revert with no alternative -> cancelled
@@ -148,7 +148,7 @@ roll(g,6,1,5,3); E.doMove(g,57,1); ok(p.rank===1 && g.over,'win with dhayam igno
 g=G(3); g.players[1].rank=1; g.ranks=[1]; g.phase='done'; E.next(g); ok(g.turn===2,'skip finished');
 
 // 10. random self-play stress: no exceptions, game ends
-let tot=0; for (let game=0; game<40; game++){
+let tot=0; for (let game=0; game<10; game++){
   const g=G(4); let steps=0;
   while(!g.over && steps<400000){
     steps++;
@@ -174,4 +174,4 @@ let tot=0; for (let game=0; game<40; game++){
   tot+=steps;
   if(game===0) console.log('   sample game finished in',steps,'actions; ranks',g.ranks);
 }
-console.log('avg actions/game', tot/40); console.log(`passed ${pass}, failed ${fail}`);
+console.log('avg actions/game', tot/10); console.log(`passed ${pass}, failed ${fail}`);

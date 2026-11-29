@@ -213,7 +213,7 @@ header{position:relative}
     <figure><img data-asset="coin_gold" alt="">Gold</figure><figure><img data-asset="coin_blue" alt="">Blue</figure>
     <figure><img data-asset="coin_red" alt="">Red</figure><figure><img data-asset="coin_green" alt="">Green</figure>
   </div>
-  <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Thoyardhu</i> (bringing a coin out) · <i>Pazha kaai</i> (a coin nearly home) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
+  <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Veedu</i> (the centre square where your coins start, and where a cut coin returns) · <i>Thoyardhu</i> (bringing a coin out of the Veedu) · <i>Vettudhal</i> (cutting an opponent's coin — it goes back to its Veedu) · <i>Pazha kaai</i> (a coin nearing victory) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
   <h3>The aim</h3>
   <p>Be the first to take all six of your coins round the board and finish them — <b>Pazhuthal</b>.</p>
   <h3>Throwing the dhayakattai</h3>
@@ -223,9 +223,9 @@ header{position:relative}
   <li>Every throw is kept in your tally until you use it.</li></ul>
   <h3>Starting — Thoyardhu</h3>
   <ul><li>You cannot move until you throw your first <b>Dhayam</b>. In that turn, every throw counts.</li>
-  <li>A <b>Dhayam</b> or a <b>5</b> brings one coin out of the centre onto your coloured square.</li>
-  <li>While any coin is still in the centre, a <b>Dhayam can only be used to bring a coin out</b>.</li>
-  <li>If all six coins are in the centre and you throw both a Dhayam and a 5 in the same turn, you may bring <b>all six out together</b>.</li></ul>
+  <li>A <b>Dhayam</b> or a <b>5</b> brings one coin out of the Veedu onto your coloured square.</li>
+  <li>While any coin is still in the Veedu, a <b>Dhayam can only be used to bring a coin out</b>.</li>
+  <li>If all six coins are in the Veedu and you throw both a Dhayam and a 5 in the same turn, you may bring <b>all six out together</b>.</li></ul>
   <h3>The route</h3>
   <img class="route" data-asset="route_gold" alt="Route of the gold coin" onclick="this.classList.toggle('big')">
   <p style="font-size:12px;margin:0;text-align:center;color:#7a5a3a">Tap the picture to enlarge</p>
@@ -233,19 +233,19 @@ header{position:relative}
   <li>Then it climbs the <b>Malai</b> along the outside of your arm. Coins on the Malai are safe.</li>
   <li>The last spot of the Malai is <b>Dokku</b>. From Dokku, only a <b>Dhayam</b> gives <b>Pazhuthal</b>.</li>
   <li>Every coin must finish with the exact count — no overshooting.</li>
-  <li>A coin that has travelled most of the way round is a <b>Pazha kaai</b> 🥭 — that is when players beg each other not to strike it!</li>
+  <li>A coin that has travelled most of the way round is a <b>Pazha kaai</b> 🥭 — that is when players beg each other not to cut it!</li>
   <li>Every player's coins follow the same route from their own side.</li></ul>
-  <h3>Striking</h3>
-  <ul><li>Land on an opponent's coin on a plain square and it goes back to its centre.</li>
-  <li>You get <b>one extra throw for each opponent</b> you strike on that square.</li>
+  <h3>Vettudhal</h3>
+  <ul><li>Land on an opponent's coin on a plain square and you cut it (<i>vettudhal</i>) — it goes back to its <b>Veedu</b>. If that player has several coins there, all of them go back.</li>
+  <li>You get <b>one extra throw for each opponent</b> you cut on that square.</li>
   <li><b>Crossed squares are safe</b> — any number of coins, from any player, can share them.</li>
-  <li>You <b>cannot climb the Malai until you have struck at least one coin</b>. Until then your coins wait at the foot of the Malai, where they can still be struck.</li>
-  <li>You can undo a strike until you throw your extra turn. If the extra throws cannot all be used, the strike is undone automatically.</li></ul>
+  <li>You <b>cannot climb the Malai until you have cut at least one coin</b>. Until then your coins wait at the foot of the Malai, where they can still be cut.</li>
+  <li>You can undo a Vettudhal until you throw your extra turn. If the extra throws cannot all be used, the Vettudhal is undone automatically.</li></ul>
   <h3>Jodu</h3>
   <ul><li>Two of your coins on the same square of your own column can join as a <b>Jodu</b> and stay joined to the end.</li>
   <li>A Jodu moves with throws whose total is even and moves half that total — 6 moves it 3, 5 + 3 moves it 4, 1 + 2 + 3 moves it 3.</li>
-  <li>A single coin cannot strike a Jodu; it rests beside it, and coins resting there are sheltered from other single coins.</li>
-  <li>The Jodu owner's own coin landing there strikes every coin sheltering under it. Another player's Jodu landing there strikes everyone on the square, Jodu included.</li>
+  <li>A single coin cannot cut a Jodu; it rests beside it, and coins resting there are sheltered from other single coins.</li>
+  <li>The Jodu owner's own coin landing there cuts every coin sheltering under it. Another player's Jodu landing there cuts everyone on the square, Jodu included.</li>
   <li>From Dokku, a Jodu needs a 2 or two Dhayams for Pazhuthal.</li></ul>
   <h3>Using your throws</h3>
   <ul><li><b>All throws must be used.</b> If they cannot all be used in any order, they are all cancelled.</li>
@@ -651,12 +651,12 @@ $('rollBtn').onclick = doRoll; tray.addEventListener('click', doRoll);
 
 function explain(p, from, t) {
   const inBase = p.coins.includes(E.BASE);
-  if (g.forbidden.includes(`${from}:${t}`)) return 'That strike was reverted — choose a different move';
-  if (from === E.BASE) return 'Only a 1 or a 5 can bring a coin out of the centre';
-  if (t === 1 && inBase) return 'Dhayam must first bring a coin out of the centre (thoyardhu)';
+  if (g.forbidden.includes(`${from}:${t}`)) return 'That Vettudhal was undone — choose a different move';
+  if (from === E.BASE) return 'Only a Dhayam or a 5 can bring a coin out of the Veedu';
+  if (t === 1 && inBase) return 'Dhayam must first bring a coin out of the Veedu (Thoyardhu)';
   if (from === E.POINT9 && t !== 1) return 'From Dokku, only a Dhayam gives Pazhuthal';
   if (from + t > E.DONE) return 'Too far — a coin must finish with an exact count';
-  if (!p.struck && from + t > E.LAST_LOOP) return 'Strike at least one coin before climbing the Malai';
+  if (!p.struck && from + t > E.LAST_LOOP) return 'Do at least one Vettudhal before climbing the Malai';
   return 'That move is not allowed';
 }
 function tryMove(from, t) {
@@ -678,7 +678,7 @@ function animateMove(ev) {
     const [x0, y0] = pts[i], [x1, y1] = pts[i + 1];
     return [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f - Math.sin(f * Math.PI) * S * .28, .70 * S]; },
     done() { sTap();
-      if (ev.struck.length) { sStrike(); toast(`வெட்டு! Struck ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} — ${ev.strikePlayers} extra roll${ev.strikePlayers > 1 ? 's' : ''}`); ev.struck.forEach((s, n) => flyHome(s, n)); }
+      if (ev.struck.length) { sStrike(); toast(`வெட்டு! ${ev.struck.length} coin${ev.struck.length > 1 ? 's' : ''} sent back to ${ev.struck.length > 1 ? 'their' : 'its'} Veedu — ${ev.strikePlayers} extra throw${ev.strikePlayers > 1 ? 's' : ''}`); ev.struck.forEach((s, n) => flyHome(s, n)); }
       if (ev.finished) toast(ev.jodu ? 'பழுத்தாச்சு! Pazhuthal — the Jodu is done' : 'பழுத்தாச்சு! Pazhuthal — a coin is done'); else if (ev.formed) toast('Jodu formed!');
       if (ev.won) { sWin(); if (g.over) setTimeout(showWin, 900); }
       refresh(); } };
@@ -847,12 +847,15 @@ function keepAwake() { try { if ('wakeLock' in navigator && document.visibilityS
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('pointerdown', keepAwake, { once: true });
 $('mClose').onclick = () => $('menu').classList.remove('show');
-$('mRules').onclick = () => { $('menu').classList.remove('show'); $('rules').classList.add('show'); };
+let infoFrom = null;
+function openInfo(id, from) { infoFrom = from; if (from === 'menu') $('menu').classList.remove('show'); $(id).classList.add('show'); $(id).querySelector('.card').scrollTop = 0; }
+function closeInfo(id) { $(id).classList.remove('show'); if (infoFrom === 'menu') $('menu').classList.add('show'); infoFrom = null; }
+$('mRules').onclick = () => openInfo('rules', 'menu');
 $('mNew').onclick = () => { $('menu').classList.remove('show'); openSetup(); };
-$('rulesBtn2').onclick = () => $('rules').classList.add('show');
-$('mHist').onclick = () => { $('menu').classList.remove('show'); $('hist').classList.add('show'); };
-$('hClose').onclick = () => $('hist').classList.remove('show');
-$('rClose').onclick = () => $('rules').classList.remove('show');
+$('rulesBtn2').onclick = () => openInfo('rules', 'setup');
+$('mHist').onclick = () => openInfo('hist', 'menu');
+$('hClose').onclick = () => closeInfo('hist');
+$('rClose').onclick = () => closeInfo('rules');
 $('wNew').onclick = () => { $('winO').classList.remove('show'); openSetup(); };
 
 function showWin() {
@@ -994,6 +997,7 @@ window.addEventListener('popstate', () => {
   const top = ['askO', 'boardO', 'jcard', 'zoom', 'hist', 'rules', 'menu'].find(shown);
   if (top === 'askO') { $('askNo').click(); armBack(); return; }
   if (shown('exitO')) { return; }                          // second back while asking: let the app close
+  if (top === 'rules' || top === 'hist') { closeInfo(top); armBack(); return; }
   if (top) { $(top).classList.remove('show'); armBack(); return; }
   if (ui.replay && !R.paused) { R.paused = true; setPauseIcon(); }
   $('exitO').classList.add('show');                       // not re-armed: pressing back again leaves

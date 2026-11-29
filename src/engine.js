@@ -201,7 +201,7 @@ const Engine = (() => {
         if (tallyTotal(g.tally) === 0 || feasible(g)) break;
       }
       g.history = []; g.redo = []; ev.push('strikeReverted');
-      if (tallyTotal(g.tally) > 0 && feasible(g)) { g.phase = 'move'; g.msg = 'Strike reverted: after the extra roll, not all your throws could be used. Choose another move.'; return ev; }
+      if (tallyTotal(g.tally) > 0 && feasible(g)) { g.phase = 'move'; g.msg = 'Vettudhal undone: after the extra throw, not all your throws could be used. Choose another move.'; return ev; }
     }
     g.tally = emptyTally(); g.bonus = 0; g.phase = 'done';
     g.msg = 'No legal move — these throws cannot all be used, so they are cancelled. Tap Next.';
@@ -259,9 +259,9 @@ const Engine = (() => {
     }
     const left = tallyTotal(g.tally);
     if (left === 0 && g.bonus === 0) { g.phase = 'done'; g.msg = 'All throws used — tap Next'; }
-    else if (left === 0) g.msg = `You struck! Roll your extra chance (${g.bonus})`;
+    else if (left === 0) g.msg = `வெட்டு! Throw your extra turn (${g.bonus})`;
     else if (!anyMoveNow(g)) g.msg = g.bonus > 0 ? `Roll your extra chance first (${g.bonus})` : 'This order leaves a throw unusable — tap Undo and try another order';
-    else g.msg = g.bonus > 0 ? `Strike! ${g.bonus} extra roll${g.bonus > 1 ? 's' : ''} waiting — use throws or roll` : 'Pick a number, then a coin';
+    else g.msg = g.bonus > 0 ? `வெட்டு! ${g.bonus} extra throw${g.bonus > 1 ? 's' : ''} waiting — use your throws or roll` : 'Pick a number, then a coin';
   }
   function undo(g) { if (!g.history.length) return false; g.redo.push(snap(g)); restore(g, g.history.pop()); return true; }
   function redo(g) { if (!g.redo.length) return false; g.history.push(snap(g)); restore(g, g.redo.pop()); return true; }
