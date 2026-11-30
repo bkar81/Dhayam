@@ -73,6 +73,9 @@ header{display:flex;align-items:center;gap:8px}
 .rollpic{float:right;width:96px;margin:0 0 6px 10px;filter:drop-shadow(0 4px 5px #0006)}
 .seat input[type=text]{flex:1;min-width:0;font-size:16px;padding:8px;border-radius:10px;border:1px solid #c9a46a;background:#fffdf6}
 .seat input[type=checkbox]{width:22px;height:22px;accent-color:#a8571a}
+.seat .auto{display:flex;flex-direction:column;align-items:center;font-size:11px;font-weight:800;color:#7a4a1a;gap:2px}
+.seathead{display:flex;justify-content:flex-end;font-size:12px;font-weight:800;color:#7a2a0c;padding:0 10px;margin-top:6px}
+.btn:disabled.cpu{opacity:.25}
 .cbtn{display:block;width:100%;margin-top:10px;padding:13px;border:0;border-radius:14px;font-size:17px;font-weight:800;color:#fff;background:linear-gradient(#c78a2e,#8f5512);cursor:pointer}
 .cbtn.alt{background:#7b5a3b}
 .zgrid{display:flex;flex-direction:column;gap:8px;margin-top:8px}
@@ -146,6 +149,7 @@ header{position:relative}
   <p style="text-align:center;margin:0 0 6px">Choose who is playing (2 to 4). Turns go clockwise: Gold → Blue → Red → Green.</p>
   <div id="seats"></div>
   <button class="cbtn" id="startBtn">Start new game</button>
+  <button class="cbtn" id="randBtn" style="background:linear-gradient(#8b5a2b,#5e3a16)">🎲 Start random game</button>
   <label style="display:flex;align-items:center;gap:8px;margin:8px 4px;font-weight:700;color:#7a2a0c"><input type="checkbox" id="recNew" style="width:22px;height:22px;accent-color:#b3261e"> ⏺ Record this game from the start</label>
   <button class="cbtn alt" id="resumeBtn" style="display:none">Continue saved game</button>
   <button class="cbtn alt" id="loadBtn2" data-nofs>📂 Load saved game</button>
@@ -580,6 +584,103 @@ if (typeof module !== 'undefined') module.exports = Engine;
 
 </script>
 <script>
+/* ===== Dhayam computer player + random board (pure, uses Engine) ===== */
+const AI = ((E) => {
+  const onLoop = s => s >= 0 && s <= E.LAST_LOOP;
+  const progress = s => (s === E.BASE ? -1 : s);
+
+  // ---------- random board: real-looking position, nobody has done a Vettudhal yet ----------
+  function randomGame(seats, rand = Math.random) {
+    const g = E.newGame(seats);
+    const taken = new Map();                         // cellKey -> seat (plain squares only)
+    g.players.forEach(p => {
+      p.struck = false;
+      p.opened = rand() < 0.9;
+      if (!p.opened) return;
+      const out = 1 + Math.floor(rand() * 6);       // 1..6 coins on the board
+      for (let i = 0; i < out; i++) {
+        for (let tries = 0; tries < 60; tries++) {
+          // spread along the route, a few far along as Pazha kaai
+          const s = Math.min(E.LAST_LOOP, Math.floor(Math.pow(rand(), 0.85) * (E.LAST_LOOP + 1)));
+          const key = E.cellKey(p.seat, s), safe = E.isSafeStep(p.seat, s);
+          if (!safe && taken.has(key) && taken.get(key) !== p.seat) continue;   // never two players on a plain square
+          if (!safe) taken.set(key, p.seat);
+          p.coins[i] = s; break;
+        }
+      }
+    });
+    g.msg = `${g.players[0].name}: roll the dhayakattai`;
+    return g;
+  }
+
+  // ---------- scoring helpers ----------
+  // how many opponent coins could reach this square with one throw (1–6 or 12)
+  function danger(g, seat, step) {
+    if (!onLoop(step) || E.isSafeStep(seat, step)) return 0;
+    const key = E.cellKey(seat, step); let n = 0;
+    g.players.forEach(q => { if (q.seat === seat || q.rank !== null) return;
+      q.coins.forEach(c => {
+        if (!onLoop(c)) return;
+        for (const d of [1, 2, 3, 4, 5, 6, 12]) { const t = c + d; if (t <= E.LAST_LOOP && E.cellKey(q.seat, t) === key) { n++; break; } }
+      }); });
+    return n;
+  }
+  function candidates(g) {
+    const p = E.cur(g), out = [];
+    if (E.canAll6(p, g.tally)) out.push({ k: 'all6' });
+    E.THROWS.forEach(t => { if (g.tally[t]) E.legalMovesFor(p, t, g.forbidden).forEach(m => out.push({ k: 'move', from: m.from, t, to: m.to })); });
+    E.legalJoduMoves(p, g.tally, g.forbidden).forEach(m => out.push({ k: 'jodu', from: m.from, combo: m.combo, to: m.to, form: m.form }));
+    return out;
+  }
+  function apply(g, c) {
+    if (c.k === 'all6') return E.doAll6(g);
+    if (c.k === 'move') return E.doMove(g, c.from, c.t);
+    return E.doJodu(g, c.from, c.combo);
+  }
+  function score(g, c, after, ev) {
+    const p = E.cur(g); let s = Math.random() * 6;                    // a little human unpredictability
+    if (!ev) return -1e9;
+    if (ev.struck && ev.struck.length) s += 120 * (ev.strikePlayers || 1) + ev.struck.reduce((a, x) => a + Math.max(0, x.from) * 1.5, 0);
+    if (ev.finished) s += 90;
+    if (c.k === 'all6') return s + 70;
+    if (c.from === E.BASE) s += 35;                                  // Thoyardhu
+    if (c.k === 'jodu') s += c.form ? -4 : 6;
+    const from = c.from, to = c.to;
+    s += (progress(to) - progress(from)) * 0.8;
+    const dFrom = from === E.BASE ? 0 : danger(g, p.seat, from), dTo = danger(after, p.seat, to);
+    const worth = 10 + Math.max(0, to) * 1.2;                         // a Pazha kaai is worth more
+    s += dFrom * worth * 0.9 - dTo * worth;
+    if (to > E.LAST_LOOP && to < E.DONE) s += 20;                      // climbed the Malai: safe
+    else if (onLoop(to) && E.isSafeStep(p.seat, to)) s += 12;
+    return s;
+  }
+
+  // ---------- choose the next action for the current (computer) player ----------
+  function decide(g) {
+    if (g.over) return null;
+    if (g.phase === 'roll' || g.phase === 'rolling') return { k: 'roll' };
+    if (g.phase === 'done') return { k: 'next' };
+    if (g.phase !== 'move') return null;
+    if (E.tallyTotal(g.tally) === 0) return g.bonus > 0 ? { k: 'roll' } : { k: 'next' };
+    let best = null, bestS = -Infinity, fallback = null;
+    for (const c of candidates(g)) {
+      const t = E.clone(g); const ev = apply(t, c); if (!ev) continue;
+      const ok = E.tallyTotal(t.tally) === 0 || t.phase === 'done' || E.feasible(t);
+      const sc = score(g, c, t, ev);
+      if (!fallback) fallback = c;
+      if (ok && sc > bestS) { bestS = sc; best = c; }
+    }
+    if (best) return best;
+    if (g.bonus > 0) return { k: 'roll' };
+    if (g.history.length) return { k: 'undo' };
+    return fallback;
+  }
+  return { randomGame, decide, danger };
+})(typeof Engine !== 'undefined' ? Engine : require('./engine.js'));
+if (typeof module !== 'undefined') module.exports = AI;
+
+</script>
+<script>
 (() => {
 'use strict';
 const E = Engine, A = window.ASSETS;
@@ -891,13 +992,13 @@ function refresh() {
   if (IMG.board && IMG.board.naturalWidth && !spritesOk()) makeSprites();
   const p = E.cur(g);
   $('turnCoin').src = A['coin_' + p.color];
-  $('turnName').textContent = `${p.name}'s turn`;
+  $('turnName').textContent = `${p.auto ? '🤖 ' : ''}${p.name}'s turn`;
   $('msg').textContent = g.msg;
   const legalFrom = ui.selFrom !== null ? new Set(E.THROWS.filter(t => g.tally[t] && E.legalMovesFor(p, t, g.forbidden).some(m => m.from === ui.selFrom))) : null;
   tallyEl.querySelectorAll('.tb').forEach(b => { const t = +b.dataset.t, n = g.tally[t];
     b.querySelector('.c').textContent = '×' + n; b.classList.toggle('has', n > 0); b.classList.toggle('sel', ui.selThrow === t);
     b.classList.toggle('dim', !!legalFrom && n > 0 && !legalFrom.has(t)); });
-  const busy = ui.rolling || ui.anims.length > 0;
+  const busy = ui.rolling || ui.anims.length > 0 || autoTurn();
   $('rollBtn').disabled = busy || !(E.canRoll(g) || g.phase === 'rolling');
   $('rollBtn').textContent = g.phase === 'rolling' ? 'Roll again' : (g.phase === 'move' && g.bonus > 0 ? `Extra roll (${g.bonus})` : 'Roll');
   $('nextBtn').disabled = busy || !E.canNext(g);
@@ -909,12 +1010,41 @@ function refresh() {
   const pl = $('players'); pl.innerHTML = '';
   g.players.forEach((q, i) => { const d = document.createElement('div'); d.className = 'pchip' + (i === g.turn ? ' on' : '');
     const fin = q.coins.filter(c => c === E.DONE).length;
-    d.innerHTML = `<img src="${A['coin_' + q.color]}"><div style="min-width:0"><b>${esc(q.name)}</b><span>${q.rank ? '🏆 ' + q.rank : (q.opened ? '' : '⏳ ') + (q.struck ? '⚔️ ' : '') + fin + '/6'}</span></div>`;
+    d.innerHTML = `<img src="${A['coin_' + q.color]}"><div style="min-width:0"><b>${q.auto ? '🤖 ' : ''}${esc(q.name)}</b><span>${q.rank ? '🏆 ' + q.rank : (q.opened ? '' : '⏳ ') + (q.struck ? '⚔️ ' : '') + fin + '/6'}</span></div>`;
     pl.appendChild(d); });
-  draw(); kick();
+  draw(); kick(); aiKick();
 }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
+// ---------------- computer players ----------------
+const autoTurn = () => !!(g && !g.over && E.cur(g).auto && !ui.replay);
+let aiTimer = null;
+const overlayOpen = () => ['setup','menu','rules','hist','zoom','jcard','askO','boardO','exitO','byeO','winO'].some(id => $(id).classList.contains('show'));
+function aiKick() {
+  if (aiTimer || !autoTurn()) return;
+  aiTimer = setTimeout(aiStep, 650);
+}
+function aiStep() {
+  aiTimer = null;
+  if (!autoTurn()) return;
+  if (ui.rolling || ui.anims.length || overlayOpen()) { aiKick(); return; }
+  const a = AI.decide(g); if (!a) return;
+  ui.aiActing = true;
+  try {
+    if (a.k === 'roll') doRoll();
+    else if (a.k === 'next') $('nextBtn').onclick();
+    else if (a.k === 'undo') $('undoBtn').onclick();
+    else if (a.k === 'all6') $('all6Btn').onclick();
+    else if (a.k === 'move') { ui.selThrow = a.t; refresh(); tryMove(a.from, a.t); }
+    else if (a.k === 'jodu') { J.from = a.from; goJodu(a.combo); toast(`🤖 Jodu: ${a.combo.join(' + ')}`, 1200); }
+  } finally { ui.aiActing = false; }
+  setTimeout(() => { if (g.over && g.players.every(q => q.auto)) return; aiKick(); }, 50);
+}
+// while the computer plays, taps on the board and controls are ignored
+document.addEventListener('click', e => {
+  if (!autoTurn() || ui.aiActing) return;
+  if (e.target.closest('#boardWrap,#tray,#tally,#actions')) { e.stopPropagation(); e.preventDefault(); toast('🤖 Computer is playing — wait for your turn', 1500); }
+}, true);
 function doRoll() {
   if (ui.rolling || ui.anims.length) return;
   if (!(E.canRoll(g) || g.phase === 'rolling')) return;
@@ -1298,25 +1428,33 @@ $('byeO').onclick = () => { leaving = false; $('byeO').classList.remove('show');
 // ---------------- setup ----------------
 function openSetup() {
   const seats = $('seats'); seats.innerHTML = '';
-  let saved = null; try { saved = JSON.parse(localStorage.getItem('dhayam_names') || 'null'); } catch (e) {}
-  COLORS.forEach((c, k) => { const d = document.createElement('label'); d.className = 'seat on';
-    d.innerHTML = `<input type="checkbox" checked data-k="${k}"><img src="${A['coin_' + c]}"><input type="text" maxlength="14" value="${esc(saved && saved[k] || NAMES[c])}" data-n="${k}">`;
+  let saved = null, savedAuto = null; try { saved = JSON.parse(localStorage.getItem('dhayam_names') || 'null'); savedAuto = JSON.parse(localStorage.getItem('dhayam_auto_seats') || 'null'); } catch (e) {}
+  const hd = document.createElement('div'); hd.className = 'seathead'; hd.textContent = 'Auto'; seats.appendChild(hd);
+  COLORS.forEach((c, k) => { const d = document.createElement('div'); d.className = 'seat on';
+    const autoOn = savedAuto && savedAuto[k];
+    d.innerHTML = `<input type="checkbox" checked data-k="${k}"><img src="${A['coin_' + c]}"><input type="text" maxlength="14" value="${esc(saved && saved[k] || NAMES[c])}" data-n="${k}"><label class="auto">🤖<input type="checkbox" data-a="${k}" ${autoOn ? 'checked' : ''}></label>`;
     d.querySelector('input[type=checkbox]').onchange = ev => d.classList.toggle('on', ev.target.checked);
     seats.appendChild(d); });
   let hasSave = false; try { const s = JSON.parse(localStorage.getItem('dhayam_save') || 'null'); hasSave = s && !s.over; } catch (e) {}
   $('resumeBtn').style.display = hasSave ? 'block' : 'none';
   $('setup').classList.add('show');
 }
-$('startBtn').onclick = () => {
-  const chosen = [...document.querySelectorAll('#seats input[type=checkbox]')].filter(c => c.checked).map(c => +c.dataset.k);
+function startGame(random) {
+  const chosen = [...document.querySelectorAll('#seats input[data-k]')].filter(c => c.checked).map(c => +c.dataset.k);
   if (chosen.length < 2) { toast('Choose at least 2 players'); return; }
   const names = COLORS.map((c, k) => (document.querySelector(`#seats input[data-n="${k}"]`).value.trim() || NAMES[c]));
-  try { localStorage.setItem('dhayam_names', JSON.stringify(names)); } catch (e) {}
+  const autos = COLORS.map((c, k) => document.querySelector(`#seats input[data-a="${k}"]`).checked);
+  try { localStorage.setItem('dhayam_names', JSON.stringify(names)); localStorage.setItem('dhayam_auto_seats', JSON.stringify(autos)); } catch (e) {}
   if (ui.rec) stopRecording();
-  g = E.newGame(chosen.map(k => ({ seat: k, name: names[k] })));
+  const seatsIn = chosen.map(k => ({ seat: k, name: names[k] }));
+  g = random ? AI.randomGame(seatsIn) : E.newGame(seatsIn);
+  g.players.forEach(p => { p.auto = !!autos[p.seat]; });
+  if (random) toast('🎲 Random board — nobody has done a Vettudhal yet');
   ac(); $('setup').classList.remove('show'); $('rollVal').textContent = ''; save(); refresh();
   if ($('recNew').checked) startRecording();
-};
+}
+$('startBtn').onclick = () => startGame(false);
+$('randBtn').onclick = () => startGame(true);
 $('resumeBtn').onclick = () => { try { g = JSON.parse(localStorage.getItem('dhayam_save')); } catch (e) { g = null; }
   if (!g) return; E.migrate(g); if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
 
