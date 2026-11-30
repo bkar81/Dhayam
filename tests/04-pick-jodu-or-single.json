@@ -1,0 +1,131 @@
+{
+ "app": "dhayam",
+ "type": "save",
+ "version": 1,
+ "test": {
+  "title": "Test 4: tap the square with your jodu and single coin",
+  "expect": "A \"Which coin?\" pop-up offers Jodu or Single coin. Single + 3 moves one coin 3; Jodu + 2 moves the jodu 1."
+ },
+ "savedAt": "2026-11-30T17:01:46.576Z",
+ "game": {
+  "players": [
+   {
+    "seat": 0,
+    "color": "gold",
+    "name": "Arjun",
+    "coins": [
+     12,
+     12,
+     12,
+     -1,
+     -1,
+     -1
+    ],
+    "pair": [
+     1,
+     0,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "opened": true,
+    "struck": false,
+    "rank": null
+   },
+   {
+    "seat": 1,
+    "color": "blue",
+    "name": "Karthi",
+    "coins": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "pair": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "opened": true,
+    "struck": false,
+    "rank": null
+   },
+   {
+    "seat": 2,
+    "color": "red",
+    "name": "Preethi",
+    "coins": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "pair": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "opened": true,
+    "struck": false,
+    "rank": null
+   },
+   {
+    "seat": 3,
+    "color": "green",
+    "name": "Dhiyaa",
+    "coins": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "pair": [
+     -1,
+     -1,
+     -1,
+     -1,
+     -1,
+     -1
+    ],
+    "opened": true,
+    "struck": false,
+    "rank": null
+   }
+  ],
+  "turn": 0,
+  "phase": "move",
+  "tally": {
+   "1": 0,
+   "2": 1,
+   "3": 1,
+   "4": 0,
+   "5": 0,
+   "6": 0,
+   "12": 0
+  },
+  "round": [],
+  "bonus": 0,
+  "forbidden": [],
+  "strikes": [],
+  "history": [],
+  "redo": [],
+  "ranks": [],
+  "over": false,
+  "msg": "Test 4: tap the square with your jodu and single coin",
+  "lastRoll": null
+ }
+}

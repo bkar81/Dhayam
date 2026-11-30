@@ -30,3 +30,6 @@ In `game.players[]`, each player has:
 
 Game level: `turn` (index into players), `phase` (`roll`, `rolling`, `move`, `done`), `tally` (unused throws: `{"1":0,"2":0,"3":0,"4":0,"5":0,"6":0,"12":0}`), `bonus` (extra rolls owed).
 A recording holds a `start` game plus `events`: `roll {a,b,v}`, `move {from,t}`, `jodu {from,combo}`, `all6`, `undo`, `redo`, `next`.
+
+## Test scenarios
+The `tests/` folder holds saved games that set up tricky situations (Dokku cuts, jodu vs single, choosing between your own coins). Load one with **📂 Load saved game**; a pop-up says what to tap and what should happen. Regenerate them with `node src/mktests.js`.

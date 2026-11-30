@@ -140,6 +140,25 @@ roll(g,3); ev=E.doMove(g,10,3); ok(ev.struck.length===4 && g.bonus===1,'4 coins 
 g=G(); p=g.players[0]; p.opened=true; p.coins=[0,0,-1,58,58,58]; roll(g,6,4); E.doJodu(g,0,[6]); E.undo(g);
 ok(g.players[0].pair.every(x=>x===-1) && g.players[0].coins[0]===0,'undo un-forms jodu');
 
+
+// ===== DOKKU (shared spot) =====
+g=G(); g.players.forEach(q=>q.opened=true); p=g.players[0]; p.struck=true; p.coins=[53,58,58,58,58,58];
+g.players[1].coins=[57,57,-1,-1,-1,-1]; g.players[1].pair=[1,0,-1,-1,-1,-1]; g.players[1].struck=true;
+g.players[2].coins=[57,-1,-1,-1,-1,-1]; g.players[2].struck=true;
+g.phase='move'; g.tally={1:0,2:0,3:0,4:1,5:0,6:0,12:0};
+ev=E.doMove(g,53,4);
+ok(ev && ev.struck.length===1 && g.players[2].coins[0]===-1 && g.players[1].coins[0]===57 && g.bonus===1,'single at Dokku cuts opponent singles only');
+E.undo(g); ok(g.players[2].coins[0]===57 && g.bonus===0,'Dokku cut can be undone');
+g=G(); g.players.forEach(q=>q.opened=true); p=g.players[0]; p.struck=true; p.coins=[55,55,58,58,58,58]; p.pair=[1,0,-1,-1,-1,-1];
+g.players[1].coins=[57,57,-1,-1,-1,-1]; g.players[1].pair=[1,0,-1,-1,-1,-1]; g.players[2].coins=[57,-1,-1,-1,-1,-1];
+g.phase='move'; g.tally={1:0,2:0,3:0,4:1,5:0,6:0,12:0};
+ev=E.doJodu(g,55,[4]);
+ok(ev && ev.struck.length===3 && g.bonus===2 && g.players[1].pair.every(x=>x===-1),'jodu at Dokku cuts everyone, 2 players -> 2 rounds');
+g=G(); g.players.forEach(q=>q.opened=true); p=g.players[0]; p.struck=true; p.coins=[53,58,58,58,58,58];
+g.players[2].coins=[57,57,-1,-1,-1,-1]; g.players[2].pair=[1,0,-1,-1,-1,-1];
+g.phase='move'; g.tally={1:0,2:0,3:0,4:1,5:0,6:0,12:0};
+ev=E.doMove(g,53,4); ok(ev && ev.struck.length===0 && g.players[2].coins[0]===57,'single cannot cut a jodu on Dokku');
+
 // 8. win: last coin at 57, roll 1 and others -> wins, rest ignored
 g=G(2); p=g.players[0]; p.opened=true; p.struck=true; p.coins=[57,58,58,58,58,58];
 roll(g,6,1,5,3); E.doMove(g,57,1); ok(p.rank===1 && g.over,'win with dhayam ignores rest');

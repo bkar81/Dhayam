@@ -82,6 +82,7 @@ header{display:flex;align-items:center;gap:8px}
 .zrow{display:flex;align-items:center;gap:8px;background:#fff8;border-radius:14px;padding:6px 10px}
 .zrow b{width:92px;font-size:14px}
 .zrow img{height:64px;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
+.pick{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:16px;background:#fff8;border:3px solid #c98b2c;cursor:pointer}.pick b{font-size:18px;color:#5a2a0c}.pick .pimg img{height:72px;filter:drop-shadow(0 3px 3px #0006)}
 .zrow.mine{outline:3px solid #e2a63a;cursor:pointer}
 .zj{display:inline-flex;border-bottom:4px solid #e6b345;border-radius:40%;padding:0 4px;margin-right:6px}.zj img:last-child{margin-left:-26px}
 .jq{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.jq button,.jt button{border:2px solid #b07a2c;background:#fff8ea;color:#5a2a0c;border-radius:12px;padding:8px 10px;font-size:15px;font-weight:800;cursor:pointer}
@@ -217,7 +218,7 @@ header{position:relative}
     <figure><img data-asset="coin_gold" alt="">Gold</figure><figure><img data-asset="coin_blue" alt="">Blue</figure>
     <figure><img data-asset="coin_red" alt="">Red</figure><figure><img data-asset="coin_green" alt="">Green</figure>
   </div>
-  <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Veedu</i> (the centre square where your coins start, and where a cut coin returns) · <i>Thoyardhu</i> (bringing a coin out of the Veedu) · <i>Vettudhal</i> (cutting an opponent's coin — it goes back to its Veedu) · <i>Pazha kaai</i> (a coin nearing victory) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
+  <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Veedu</i> (the centre square where your coins start, and where a cut coin returns) · <i>Thoyardhu</i> (bringing a coin out of the Veedu) · <i>Vettudhal</i> (cutting an opponent's coin — it goes back to its Veedu) · <i>Pazha kaai</i> (a coin nearing victory) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai — shared by everyone) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
   <h3>The aim</h3>
   <p>Be the first to take all six of your coins round the board and finish them — <b>Pazhuthal</b>.</p>
   <h3>Throwing the dhayakattai</h3>
@@ -234,14 +235,15 @@ header{position:relative}
   <img class="route" data-asset="route_gold" alt="Route of the gold coin" onclick="this.classList.toggle('big')">
   <p style="font-size:12px;margin:0;text-align:center;color:#7a5a3a">Tap the picture to enlarge</p>
   <ul><li>From your coloured square the coin goes down your own column, round the whole board, and back up your own arm.</li>
-  <li>Then it climbs the <b>Malai</b> along the outside of your arm. Coins on the Malai are safe.</li>
+  <li>Then it climbs the <b>Malai</b> along the outside of your arm. The Malai is yours alone and safe — except its last spot, Dokku.</li>
   <li>The last spot of the Malai is <b>Dokku</b>. From Dokku, only a <b>Dhayam</b> gives <b>Pazhuthal</b>.</li>
+  <li><b>Dokku is one shared spot for everyone</b>, though each player's coins sit at their own corner. When your coin reaches Dokku, it cuts every opponent's <b>single coin</b> waiting on Dokku; a <b>Jodu</b> reaching Dokku cuts <b>everyone</b> there, Jodus included. There is no shelter on Dokku. So a coin waiting on Dokku for its Dhayam can be sent back to its Veedu.</li>
   <li>Every coin must finish with the exact count — no overshooting.</li>
   <li>A coin that has travelled most of the way round is a <b>Pazha kaai</b> 🥭 — that is when players beg each other not to cut it!</li>
   <li>Every player's coins follow the same route from their own side.</li></ul>
   <h3>Vettudhal</h3>
   <ul><li>Land on an opponent's coin on a plain square and you cut it (<i>vettudhal</i>) — it goes back to its <b>Veedu</b>. If that player has several coins there, all of them go back.</li>
-  <li>You get <b>one extra throw for each opponent</b> you cut on that square.</li>
+  <li>You get <b>one extra round for each opponent</b> you cut on that square.</li>
   <li><b>Crossed squares are safe</b> — any number of coins, from any player, can share them.</li>
   <li>You <b>cannot climb the Malai until you have cut at least one coin</b>. Until then your coins wait at the foot of the Malai, where they can still be cut.</li>
   <li>You can undo a Vettudhal until you throw your extra turn. If the extra throws cannot all be used, the Vettudhal is undone automatically.</li></ul>
@@ -272,7 +274,7 @@ header{position:relative}
 
 <div class="overlay" id="askO"><div class="card">
   <h2>Dhayam</h2>
-  <p style="text-align:center;font-size:15px" id="askMsg"></p>
+  <p style="text-align:center;font-size:15px;white-space:pre-line" id="askMsg"></p>
   <button class="cbtn" id="askOk">Continue</button>
   <button class="cbtn alt" id="askNo">Cancel</button>
 </div></div>
@@ -281,6 +283,12 @@ header{position:relative}
   <h2>Choose board</h2>
   <div id="boardList" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div>
   <button class="cbtn alt" id="bClose">Close</button>
+</div></div>
+
+<div class="overlay" id="pickO"><div class="card">
+  <h2>Which coin?</h2>
+  <div id="pickList" style="display:flex;flex-direction:column;gap:10px;margin-top:8px"></div>
+  <button class="cbtn alt" id="pickNo">Cancel</button>
 </div></div>
 
 <div class="overlay" id="winO"><div class="card win">
@@ -374,7 +382,8 @@ function layout(skip) {   // skip: [{seat, step, jodu, n}] units hidden while an
     const [c, r] = key.split(',').map(Number); const [cx, cy] = cellCenter(c, r);
     const coins = list.reduce((n, u) => n + (u.jodu ? 2 : 1), 0);
     if (coins <= 6) {
-      const [pts, hh] = ARR[list.length];
+      const [pts0, hh0] = ARR[list.length]; const hasJ = list.some(o => o.jodu);
+      const pts = hasJ && list.length === 2 ? [[-.24, .02], [.26, 0]] : pts0, hh = hasJ ? hh0 * .86 : hh0;
       list.forEach((o, i) => { const x = cx + pts[i][0] * S, y = cy + pts[i][1] * S; items.push({ seat: o.seat, step: o.step, jodu: o.jodu, x, y, h: hh * S }); });
     } else {
       const groups = [];
@@ -390,7 +399,7 @@ function layout(skip) {   // skip: [{seat, step, jodu, n}] units hidden while an
   }
   for (const hk in homes) {
     const [k, i] = hk.split(':').map(Number), units = homes[hk], hh = (units.length === 1 ? .62 : .56) * S;
-    units.sort((a, b) => b.jodu - a.jodu).forEach((u, j) => { const [x, y] = homeXY(k, i, j, hh); items.push({ seat: k, step: u.step, jodu: u.jodu, x, y, h: hh }); hits.push({ seat: k, step: u.step, jodu: u.jodu, x, y, r: .36 * S }); });
+    let jj = 0; units.sort((a, b) => b.jodu - a.jodu).forEach(u => { const j = jj + (u.jodu ? .2 : 0); jj += u.jodu ? 1.45 : 1; const [x, y] = homeXY(k, i, j, hh); items.push({ seat: k, step: u.step, jodu: u.jodu, x, y, h: hh }); hits.push({ seat: k, step: u.step, jodu: u.jodu, x, y, r: .36 * S }); });
   }
   return { items, badges, hits, cells };
 }
@@ -641,7 +650,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 // ---------------- computer players ----------------
 const autoTurn = () => !!(g && !g.over && E.cur(g).auto && !ui.replay);
 let aiTimer = null;
-const overlayOpen = () => ['setup','menu','rules','hist','zoom','jcard','askO','boardO','exitO','byeO','winO'].some(id => $(id).classList.contains('show'));
+const overlayOpen = () => ['pickO','setup','menu','rules','hist','zoom','jcard','askO','boardO','exitO','byeO','winO'].some(id => $(id).classList.contains('show'));
 function aiKick() {
   if (aiTimer || !autoTurn()) return;
   aiTimer = setTimeout(aiStep, 650);
@@ -764,8 +773,25 @@ cv.addEventListener('click', e => {
   let best = null, bd = 1e9;
   ui.hits.forEach(h => { if (h.seat !== p.seat) return; const d = Math.hypot(h.x - x, h.y - y); if (d < h.r * 1.35 && d < bd) { bd = d; best = h; } });
   if (!best) { if (ui.selFrom !== null || ui.selThrow) { ui.selFrom = null; ui.selThrow = null; refresh(); } return; }
+  const mine = ownUnitsAt(best);
+  if (mine.singles + mine.jodus >= 2) { openPick(best.step, mine); return; }
   onCoin(best.step, best.jodu);
 });
+// how many of the current player's units share the tapped square
+function ownUnitsAt(h) {
+  const p = E.cur(g); let singles = 0, jodus = 0;
+  p.coins.forEach((c, i) => { if (c !== h.step || c === E.BASE || c === E.DONE) return;
+    if (E.isSingle(p, i)) singles++; else if (p.pair[i] > i) jodus++; });
+  return { singles, jodus };
+}
+function openPick(step, mine) {
+  const p = E.cur(g), img = `<img src="${A['coin_' + p.color]}">`, box = $('pickList'); box.innerHTML = '';
+  const add = (html, label, fn) => { const d = document.createElement('div'); d.className = 'pick'; d.innerHTML = `<span class="pimg">${html}</span><b>${label}</b>`; d.onclick = () => { $('pickO').classList.remove('show'); fn(); }; box.appendChild(d); };
+  if (mine.jodus) add(`<span class="zj">${img}${img}</span>`, mine.jodus > 1 ? `Jodu (×${mine.jodus})` : 'Jodu', () => onCoin(step, true));
+  if (mine.singles) add(img, mine.singles > 1 ? `Single coin (×${mine.singles})` : 'Single coin', () => onCoin(step, false));
+  if (mine.singles >= 2 && E.joduSources(p).get(step) === 'form') add(`<span class="zj">${img}${img}</span>`, 'Join two as a Jodu', () => openJodu(step, ui.selThrow));
+  $('pickO').classList.add('show');
+}
 function onCoin(step, jodu) {
   if (g.phase !== 'move') { if (g.phase === 'roll' || g.phase === 'rolling') toast('Roll first'); return; }
   if (jodu) { openJodu(step, ui.selThrow); return; }
@@ -791,6 +817,7 @@ function openZoom(cellKey) {
       grid.appendChild(row); }); });
   $('zoom').classList.add('show');
 }
+$('pickNo').onclick = () => $('pickO').classList.remove('show');
 $('zClose').onclick = () => $('zoom').classList.remove('show');
 // ---------------- jodu card ----------------
 const J = { from: null, picked: [] };
@@ -950,6 +977,7 @@ function loadFlow() {
     if (inProgress() && !$('setup').classList.contains('show') && !(await ask('Replace the current game with the saved one?', 'Load saved game'))) return;
     stopRecording(true);
     g = x; ui.selThrow = ui.selFrom = null; $('rollVal').textContent = ''; closeOverlays(); ac(); save(); refresh(); toast('Saved game loaded — carry on!');
+    if (d.test && d.test.expect) setTimeout(() => ask(`${d.test.title}\n\nExpected: ${d.test.expect}`, 'Start test').then(() => {}), 300);
   });
 }
 $('mLoad').onclick = loadFlow; $('loadBtn2').onclick = loadFlow;
@@ -1030,7 +1058,7 @@ const shown = id => $(id).classList.contains('show');
 window.addEventListener('popstate', () => {
   backArmed = false;
   if (leaving) return;
-  const top = ['askO', 'boardO', 'jcard', 'zoom', 'hist', 'rules', 'menu'].find(shown);
+  const top = ['askO', 'pickO', 'boardO', 'jcard', 'zoom', 'hist', 'rules', 'menu'].find(shown);
   if (top === 'askO') { $('askNo').click(); armBack(); return; }
   if (shown('exitO')) { return; }                          // second back while asking: let the app close
   if (top === 'rules' || top === 'hist') { closeInfo(top); armBack(); return; }

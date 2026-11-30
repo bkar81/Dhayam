@@ -101,6 +101,12 @@ const Engine = (() => {
 
   // ---------- strike resolution ----------
   function strikeVictims(g, p, to, moverIsJodu) {
+    if (to === POINT9) {                                     // Dokku: one shared spot for everyone, no shelter
+      const occ = [];
+      g.players.forEach((q, pi) => { if (q.seat === p.seat) return;
+        q.coins.forEach((c, ci) => { if (c === POINT9 && (moverIsJodu || isSingle(q, ci))) occ.push({ pi, ci, jodu: !isSingle(q, ci) }); }); });
+      return occ;
+    }
     if (!onLoop(to) || isSafeStep(p.seat, to)) return [];
     const key = cellKey(p.seat, to);
     const occ = [];   // {pi, ci, jodu}
