@@ -32,7 +32,9 @@ header{display:flex;align-items:center;gap:8px}
 .pchip b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px;color:var(--gold2)}
 .pchip span{white-space:nowrap}
 #tray{position:relative;height:118px;flex:1 1 118px;min-height:118px;max-height:220px;border-radius:14px;background:radial-gradient(ellipse at 50% 40%,#7a3b1c,#3a160a 75%);box-shadow:inset 0 3px 14px #000c,0 0 0 2px #8f5d26;perspective:700px;overflow:hidden;cursor:pointer}
-#tray .hint{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#f5d9a3aa;pointer-events:none}
+#tray .mat{position:absolute;inset:0;background-size:100% 100%;opacity:0;transition:opacity .45s ease;pointer-events:none;border-radius:12px}
+#tray .mat.on{opacity:1}
+#tray .hint{position:absolute;inset:auto 0 6px 0;text-align:center;font-size:12px;color:#ffe9c0;text-shadow:0 1px 3px #000,0 0 6px #000;pointer-events:none;z-index:2}
 .barWrap{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d}
 .bar{position:absolute;transform-style:preserve-3d}
 .face{position:absolute;left:0;top:0;background-size:100% 100%;backface-visibility:hidden;border-radius:4px}
@@ -618,11 +620,19 @@ E.THROWS.forEach(t => { const b = document.createElement('div'); b.className = '
 function toast(t, ms = 2600) { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => el.style.display = 'none', ms); }
 function save() { try { localStorage.setItem('dhayam_save', JSON.stringify(g)); } catch (e) {} }
 
+let matNow = null;
+function setMat(color) {
+  if (matNow === color) return; matNow = color;
+  const d = document.createElement('div'); d.className = 'mat'; d.style.backgroundImage = `url(${A['mat_' + color]})`;
+  tray.insertBefore(d, tray.firstChild); void d.offsetWidth; d.classList.add('on');
+  [...tray.querySelectorAll('.mat')].slice(1).forEach(o => { o.classList.remove('on'); setTimeout(() => o.remove(), 500); });
+}
 function refresh() {
   if (!g) return;
   if (IMG.board && IMG.board.naturalWidth && !spritesOk()) makeSprites();
   const p = E.cur(g);
   $('turnCoin').src = A['coin_' + p.color];
+  setMat(p.color);
   $('turnName').textContent = `${p.auto ? '🤖 ' : ''}${p.name}'s turn`;
   $('msg').textContent = g.msg;
   const legalFrom = ui.selFrom !== null ? new Set(E.THROWS.filter(t => g.tally[t] && E.legalMovesFor(p, t, g.forbidden).some(m => m.from === ui.selFrom))) : null;
