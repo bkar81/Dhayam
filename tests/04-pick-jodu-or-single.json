@@ -6,13 +6,14 @@
   "title": "Test 4: tap the square with your jodu and single coin",
   "expect": "A \"Which coin?\" pop-up offers Jodu or Single coin. Single + 3 moves one coin 3; Jodu + 2 moves the jodu 1."
  },
- "savedAt": "2026-11-30T17:01:46.576Z",
+ "savedAt": "2026-12-02T08:47:29.529Z",
  "game": {
   "players": [
    {
     "seat": 0,
-    "color": "gold",
+    "color": "amber",
     "name": "Arjun",
+    "auto": false,
     "coins": [
      12,
      12,
@@ -37,6 +38,7 @@
     "seat": 1,
     "color": "blue",
     "name": "Karthi",
+    "auto": false,
     "coins": [
      -1,
      -1,
@@ -61,6 +63,7 @@
     "seat": 2,
     "color": "red",
     "name": "Preethi",
+    "auto": false,
     "coins": [
      -1,
      -1,
@@ -85,6 +88,7 @@
     "seat": 3,
     "color": "green",
     "name": "Dhiyaa",
+    "auto": false,
     "coins": [
      -1,
      -1,

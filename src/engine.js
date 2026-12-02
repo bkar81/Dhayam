@@ -1,6 +1,7 @@
 /* ===== Dhayam rules engine (pure, no DOM) ===== */
 const Engine = (() => {
-  const COLORS = ['gold', 'blue', 'red', 'green'];      // seat k: 0 bottom, 1 left, 2 top, 3 right (turn order)
+  const COLORS = ['amber', 'blue', 'red', 'green'];     // default coin colour per seat k: 0 bottom, 1 left, 2 top, 3 right (turn order)
+  const ALL_COLORS = ['amber', 'blue', 'red', 'green', 'violet', 'pink', 'lavender'];
   const THROWS = [1, 2, 3, 4, 5, 6, 12];
   const BASE = -1, LAST_LOOP = 51, POINT9 = 57, DONE = 58, HOME_COL_END = 4;
   const EXTRA_ROLL = new Set([1, 5, 6, 12]);
@@ -24,7 +25,7 @@ const Engine = (() => {
   const comboKey = c => c.slice().sort((a, b) => a - b).join('+');
 
   function newGame(seats) {
-    const players = seats.map(s => ({ seat: s.seat, color: COLORS[s.seat], name: s.name,
+    const players = seats.map(s => ({ seat: s.seat, color: s.color || COLORS[s.seat], name: s.name, auto: !!s.auto,
       coins: [BASE,BASE,BASE,BASE,BASE,BASE], pair: [-1,-1,-1,-1,-1,-1], opened: false, struck: false, rank: null }));
     players.sort((a, b) => a.seat - b.seat);
     return { players, turn: 0, phase: 'roll', tally: emptyTally(), round: [], bonus: 0,
@@ -282,7 +283,7 @@ const Engine = (() => {
   }
   function migrate(g) { g.players.forEach(p => { if (!p.pair) p.pair = [-1,-1,-1,-1,-1,-1]; }); return g; }
 
-  return { COLORS, THROWS, BASE, LAST_LOOP, POINT9, DONE, HOME_COL_END, CELL, SAFE, P0, rotCell, cellKey, isSafeStep,
+  return { COLORS, ALL_COLORS, THROWS, BASE, LAST_LOOP, POINT9, DONE, HOME_COL_END, CELL, SAFE, P0, rotCell, cellKey, isSafeStep,
     newGame, cur, legalMovesFor, legalJoduMoves, joduSources, evenCombos, comboKey, canAll6, feasible, anyMoveNow,
     rollValue, canRoll, applyRoll, doMove, doJodu, doAll6, undo, redo, canNext, next, tallyTotal, isSingle, singlesAt, jodusAt, jodusOf,
     strikeVictims, clone, migrate };

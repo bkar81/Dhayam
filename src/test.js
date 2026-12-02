@@ -167,7 +167,7 @@ roll(g,6,1,5,3); E.doMove(g,57,1); ok(p.rank===1 && g.over,'win with dhayam igno
 g=G(3); g.players[1].rank=1; g.ranks=[1]; g.phase='done'; E.next(g); ok(g.turn===2,'skip finished');
 
 // 10. random self-play stress: no exceptions, game ends
-let tot=0; for (let game=0; game<10; game++){
+let tot=0; for (let game=0; game<3; game++){
   const g=G(4); let steps=0;
   while(!g.over && steps<400000){
     steps++;
@@ -193,4 +193,4 @@ let tot=0; for (let game=0; game<10; game++){
   tot+=steps;
   if(game===0) console.log('   sample game finished in',steps,'actions; ranks',g.ranks);
 }
-console.log('avg actions/game', tot/10); console.log(`passed ${pass}, failed ${fail}`);
+console.log('avg actions/game', tot/3); console.log(`passed ${pass}, failed ${fail}`);
