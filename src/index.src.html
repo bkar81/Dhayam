@@ -463,10 +463,20 @@ function makeSprites() {
 }
 
 // ---------------- drawing ----------------
-const cv = $('board'), ctx = cv.getContext('2d');
+let cv = $('board'), ctx = cv.getContext('2d');
+// Android can throw away the canvas memory while the app is in the background; then the old canvas
+// may never come back, so replace it with a brand-new canvas element and redraw everything.
+function freshCanvas() {
+  const n = document.createElement('canvas'); n.id = 'board';
+  cv.replaceWith(n); cv = n; ctx = cv.getContext('2d');
+  cv.addEventListener('contextlost', e => e.preventDefault());
+  cv.addEventListener('contextrestored', () => repaint(true));
+  boardCv = null; boardKey = '';
+}
+function blankCanvas(c) { try { const x = c.getContext('2d'); if (x.isContextLost && x.isContextLost()) return true; return x.getImageData(c.width >> 1, c.height >> 1, 1, 1).data[3] === 0; } catch (e) { return true; } }
 let scale = 1;
 function resize() {
-  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
   cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); scale = cv.width / BW; draw();
 }
 function spritesOk() {
@@ -476,8 +486,9 @@ function spritesOk() {
 }
 function repaint(full) {        // Android can wipe canvas memory while the app is in the background
   if (!IMG.board || !IMG.board.complete || !IMG.board.naturalWidth) return;
+  if (full || (ctx.isContextLost && ctx.isContextLost())) freshCanvas();
   if (full || !spritesOk()) makeSprites();
-  boardKey = '';
+  boardCv = null; boardKey = '';
   resize();
 }
 function drawCoin(seat, x, y, h, opt = {}) {
@@ -523,7 +534,7 @@ function ribbonText(p) {
 }
 function composedBoard() {
   const key = boardId + '|' + g.players.map(p => p.seat + p.color + ribbonText(p)).join(',');
-  if (boardCv && boardKey === key) return boardCv;
+  if (boardCv && boardKey === key && !boardCv.lostCheck) return boardCv;
   boardKey = key; boardCv = boardCv || document.createElement('canvas'); boardCv.width = boardCv.height = BW;
   const x = boardCv.getContext('2d'); x.drawImage(IMG.board, 0, 0, BW, BW);
   g.players.forEach(p => {
@@ -542,7 +553,7 @@ function composedBoard() {
 }
 function draw() {
   if (!g || !IMG.board.complete) return;
-  if (ctx.isContextLost && ctx.isContextLost()) return;
+  if (ctx.isContextLost && ctx.isContextLost()) { freshCanvas(); resize(); return; }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
   ctx.drawImage(composedBoard(), 0, 0, BW, BW);
   const skip = ui.anims.flatMap(a => a.hide);
@@ -689,6 +700,8 @@ function setMat(color) {
 function refresh() {
   if (!g) return;
   if (IMG.board && IMG.board.naturalWidth && !spritesOk()) makeSprites();
+  if (boardCv && blankCanvas(boardCv)) { boardCv = null; boardKey = ''; }
+  if (IMG.board && IMG.board.naturalWidth && g && cv.width && blankCanvas(cv)) { draw(); if (blankCanvas(cv)) { freshCanvas(); resize(); } }
   const p = E.cur(g);
   $('turnCoin').src = coinSrc(p.color);
   setMat(p.color);
@@ -834,7 +847,7 @@ function explainNone(t) {
   return `No coin can move ${t} right now`;
 }
 function canvasPoint(e) { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * BW, (e.clientY - r.top) / r.height * BW]; }
-cv.addEventListener('click', e => {
+$('boardWrap').addEventListener('click', e => {
   if (!g || g.over || ui.rolling || ui.anims.length) return;
   const [x, y] = canvasPoint(e); const p = E.cur(g);
   // crowded square -> close-up
@@ -1216,17 +1229,16 @@ $('resumeBtn').onclick = () => { try { g = JSON.parse(localStorage.getItem('dhay
   if (!g) return; E.migrate(g); g.players.forEach(p => { if (p.color === 'gold') p.color = 'amber'; }); boardKey = ''; if (g.phase === 'rolling') { g.phase = g.round.length ? 'rolling' : 'roll'; } $('setup').classList.remove('show'); ac(); refresh(); };
 
 window.addEventListener('resize', () => { resize(); buildDice(); });
-cv.addEventListener('contextlost', e => e.preventDefault());
-cv.addEventListener('contextrestored', () => repaint(true));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(() => repaint(true), 60); });
 window.addEventListener('pageshow', () => setTimeout(() => repaint(true), 60));
+window.addEventListener('focus', () => setTimeout(() => repaint(true), 60));
 window.addEventListener('focus', () => setTimeout(() => repaint(false), 60));
 document.querySelectorAll('img[data-asset]').forEach(im => { im.src = A[im.dataset.asset]; });
 recLabel();
 loadImages(() => { IMG.board = IMG['board_' + boardId]; boardLabel(); fillCoinImgs(); makeSprites(); resize(); buildDice(); openSetup();
   g = g || E.newGame([0,1,2,3].map(k => ({ seat: k, name: NAMES[E.COLORS[k]] }))); refresh(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-window.__dhayam = { get g() { return g; }, set g(v) { g = v; boardKey = ''; refresh(); }, E, ui, refresh, SPRITE };
+window.__dhayam = { get g() { return g; }, set g(v) { g = v; boardKey = ''; refresh(); }, E, ui, refresh, SPRITE, get boardCv() { return boardCv; } };
 })();
 </script>
 </body>
