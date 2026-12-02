@@ -1,7 +1,7 @@
 /* ===== Dhayam rules engine (pure, no DOM) ===== */
 const Engine = (() => {
   const COLORS = ['amber', 'blue', 'red', 'green'];     // default coin colour per seat k: 0 bottom, 1 left, 2 top, 3 right (turn order)
-  const ALL_COLORS = ['amber', 'blue', 'red', 'green', 'violet', 'pink', 'lavender'];
+  const ALL_COLORS = ['amber', 'blue', 'red', 'green', 'diamond', 'pearl', 'black', 'violet', 'pink', 'lavender'];
   const THROWS = [1, 2, 3, 4, 5, 6, 12];
   const BASE = -1, LAST_LOOP = 51, POINT9 = 57, DONE = 58, HOME_COL_END = 4;
   const EXTRA_ROLL = new Set([1, 5, 6, 12]);

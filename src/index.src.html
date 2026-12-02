@@ -83,7 +83,7 @@ header{display:flex;align-items:center;gap:8px}
 .hero{display:block;margin:-4px auto 2px;width:min(62%,230px);height:auto;filter:drop-shadow(0 8px 10px #0007)}
 .coinrow{display:flex;justify-content:space-around;align-items:flex-end;margin:6px 0 4px}
 .coinrow figure{margin:0;text-align:center;font-size:12.5px;font-weight:700;color:#6b3a14}
-.coinrow{flex-wrap:wrap;gap:4px 2px}.coinrow figure{width:13.5%;min-width:40px}
+.coinrow{flex-wrap:wrap;gap:4px 2px}.coinrow figure{width:19%;min-width:40px}
 .coinrow img{display:block;height:64px;margin:0 auto 3px;filter:drop-shadow(0 5px 5px #0006)}
 .route{display:block;width:100%;border-radius:10px;margin:6px 0;box-shadow:0 3px 10px #0005}
 .route.big{position:fixed;inset:0;margin:auto;width:min(100vw,100vh);height:auto;z-index:70;border-radius:0;box-shadow:0 0 0 100vmax #000d}
@@ -239,7 +239,7 @@ header{position:relative}
 
 <div class="overlay" id="rules"><div class="card">
   <h2>How to play</h2>
-  <div class="coinrow"><figure><img data-coin="amber" alt="">Amber</figure><figure><img data-coin="blue" alt="">Blue</figure><figure><img data-coin="red" alt="">Red</figure><figure><img data-coin="green" alt="">Green</figure><figure><img data-coin="violet" alt="">Violet</figure><figure><img data-coin="pink" alt="">Pink</figure><figure><img data-coin="lavender" alt="">Lavender</figure></div>
+  <div class="coinrow"><figure><img data-coin="amber" alt="">Amber</figure><figure><img data-coin="blue" alt="">Blue</figure><figure><img data-coin="red" alt="">Red</figure><figure><img data-coin="green" alt="">Green</figure><figure><img data-coin="diamond" alt="">Diamond</figure><figure><img data-coin="pearl" alt="">Pearl</figure><figure><img data-coin="black" alt="">Black</figure><figure><img data-coin="violet" alt="">Violet</figure><figure><img data-coin="pink" alt="">Pink</figure><figure><img data-coin="lavender" alt="">Lavender</figure></div>
   <p class="words"><b>Words of the game:</b> <i>Dhayam</i> (a throw of 1) · <i>Veedu</i> (the centre square where your coins start, and where a cut coin returns) · <i>Thoyardhu</i> (bringing a coin out of the Veedu) · <i>Vettudhal</i> (cutting an opponent's coin — it goes back to its Veedu) · <i>Pazha kaai</i> (a coin nearing victory) · <i>Malai</i> (the final climb) · <i>Dokku</i> (the last spot of the Malai — shared by everyone) · <i>Pazhuthal</i> (a coin finished) · <i>Jodu</i> (two coins joined)</p>
   <h3>The aim</h3>
   <p>Be the first to take all six of your coins round the board and finish them — <b>Pazhuthal</b>.</p>
@@ -343,8 +343,8 @@ header{position:relative}
 'use strict';
 const E = Engine, A = window.ASSETS;
 const COLORS = E.ALL_COLORS;
-const NAMES = { amber: 'Amber', blue: 'Blue', red: 'Red', green: 'Green', violet: 'Violet', pink: 'Pink', lavender: 'Lavender' };
-const HEX = { amber: '#d98a0e', blue: '#2a5ad8', red: '#cc1f2a', green: '#1e9a3e', violet: '#6c2bb0', pink: '#e0558a', lavender: '#9476d6' };
+const NAMES = { amber: 'Amber', blue: 'Blue', red: 'Red', green: 'Green', diamond: 'Diamond', pearl: 'Pearl', black: 'Black', violet: 'Violet', pink: 'Pink', lavender: 'Lavender' };
+const HEX = { amber: '#d98a0e', blue: '#2a5ad8', red: '#cc1f2a', green: '#1e9a3e', diamond: '#7b8eb0', pearl: '#b39a6a', black: '#2b2d33', violet: '#6c2bb0', pink: '#e0558a', lavender: '#9476d6' };
 const BOTH = `<img class="bot" src="${A.bot}" alt="computer">`;
 const colorOf = seat => { const p = g && g.players.find(q => q.seat === seat); return p ? p.color : E.COLORS[seat]; };
 const BW = 1254;

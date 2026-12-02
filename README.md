@@ -23,7 +23,7 @@ Dhayam (a throw of 1) · Veedu (the centre square where coins start and where a 
 
 ### Editing a saved game for testing
 In `game.players[]`, each player has:
-- `seat`: 0 bottom, 1 left, 2 top, 3 right; `color` is the chosen pawn (amber, blue, red, green, violet, pink, lavender)
+- `seat`: 0 bottom, 1 left, 2 top, 3 right; `color` is the chosen pawn (amber, blue, red, green, diamond, pearl, black, violet, pink, lavender)
 - `coins`: six numbers, one per coin — `-1` in the centre, `0` own coloured square, `4` purple X, `51` last square before the Malai, `52`–`57` the Malai (`57` = Dokku), `58` Pazhuthal (finished)
 - `pair`: six numbers — `-1` single, otherwise the index of its jodu partner (both coins must be on the same step)
 - `opened` (has had first dhayam), `struck` (has struck at least once), `rank` (finishing place or null)
